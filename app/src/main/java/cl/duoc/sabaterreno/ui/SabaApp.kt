@@ -12,21 +12,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Traffic
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -38,9 +46,12 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavType
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.data.repo.SabaRepository
+import cl.duoc.sabaterreno.domain.rules.Permisos
 import cl.duoc.sabaterreno.nativo.Biometria
 import cl.duoc.sabaterreno.ui.pantallas.EstadoScreen
 import cl.duoc.sabaterreno.ui.pantallas.IncidenciasScreen
@@ -52,6 +63,8 @@ import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketScreen
 import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketViewModel
 import cl.duoc.sabaterreno.ui.pantallas.SelectorParking
 import cl.duoc.sabaterreno.ui.pantallas.SoporteScreen
+import cl.duoc.sabaterreno.ui.pantallas.TicketScreen
+import cl.duoc.sabaterreno.ui.pantallas.TicketViewModel
 
 /** Destinos con pestaña en la barra inferior. */
 private enum class Seccion(val ruta: String, val etiqueta: String, val icono: ImageVector) {
@@ -62,6 +75,9 @@ private enum class Seccion(val ruta: String, val etiqueta: String, val icono: Im
 }
 
 private const val RUTA_NUEVO = "nuevo"
+private const val RUTA_TICKET = "ticket/{id}"
+
+private fun rutaTicket(id: String) = "ticket/$id"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +106,7 @@ fun SabaApp(repo: SabaRepository) {
         return
     }
 
+    var menuAbierto by remember { mutableStateOf(false) }
     val nav = rememberNavController()
     val entradaActual by nav.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination
@@ -97,24 +114,53 @@ fun SabaApp(repo: SabaRepository) {
     val equipos = sesion.equiposVisibles(Catalogo.equipos)
     val capacidades = sesion.capacidades
     val visibles = tickets.filter { t ->
-        cl.duoc.sabaterreno.domain.rules.Permisos.puedeVer(usuario.rol, t, Catalogo.equipos)
+        Permisos.puedeVer(usuario.rol, t, Catalogo.equipos)
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(parking.nombre) },
+                title = {
+                    Column {
+                        Text(parking.nombre, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "${usuario.nombre} · ${usuario.rol.etiqueta}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 navigationIcon = {
-                    if (rutaActual?.route == RUTA_NUEVO) {
+                    if (rutaActual?.route == RUTA_NUEVO || rutaActual?.route == RUTA_TICKET) {
                         IconButton(onClick = { nav.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                         }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { menuAbierto = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                    }
+                    DropdownMenu(
+                        expanded = menuAbierto,
+                        onDismissRequest = { menuAbierto = false }
+                    ) {
+                        if (sesion.parkingsDisponibles.size > 1) {
+                            DropdownMenuItem(
+                                text = { Text("Cambiar estacionamiento") },
+                                onClick = { menuAbierto = false; sesionVm.cambiarParking() }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text("Cerrar sesión") },
+                            onClick = { menuAbierto = false; sesionVm.cerrarSesion() }
+                        )
                     }
                 }
             )
         },
         bottomBar = {
-            if (rutaActual?.route != RUTA_NUEVO) {
+            if (rutaActual?.route != RUTA_NUEVO && rutaActual?.route != RUTA_TICKET) {
                 NavigationBar {
                     Seccion.entries.forEach { seccion ->
                         val seleccionada = rutaActual?.hierarchy?.any { it.route == seccion.ruta } == true
@@ -159,11 +205,17 @@ fun SabaApp(repo: SabaRepository) {
                         equiposVisibles = equipos,
                         puedeReportar = capacidades?.crearTicket == true,
                         alReportar = { nav.navigate(RUTA_NUEVO) },
-                        alAbrirEquipo = { nav.navigate(RUTA_NUEVO) }
+                        alAbrirEquipo = { equipo ->
+                            // Si el equipo ya tiene una incidencia abierta se
+                            // muestra esa, en vez de duplicar el reporte.
+                            val abierto = visibles.firstOrNull { it.equipoId == equipo.id && it.abierto }
+                            if (abierto != null) nav.navigate(rutaTicket(abierto.id))
+                            else nav.navigate(RUTA_NUEVO)
+                        }
                     )
                 }
                 composable(Seccion.INCIDENCIAS.ruta) {
-                    IncidenciasScreen(tickets = visibles, alAbrir = { })
+                    IncidenciasScreen(tickets = visibles, alAbrir = { nav.navigate(rutaTicket(it.id)) })
                 }
                 composable(Seccion.SOPORTE.ruta) {
                     SoporteScreen(
@@ -191,6 +243,25 @@ fun SabaApp(repo: SabaRepository) {
                                 alFallar = mantVm::firmaRechazada
                             )
                         }
+                    )
+                }
+                composable(
+                    RUTA_TICKET,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260))
+                    },
+                    exitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(220))
+                    }
+                ) { entrada ->
+                    val id = entrada.arguments?.getString("id").orEmpty()
+                    val ticketVm: TicketViewModel =
+                        viewModel(factory = TicketViewModel.factory(repo, id), key = id)
+                    TicketScreen(
+                        vm = ticketVm,
+                        capacidades = capacidades ?: Permisos.de(usuario.rol),
+                        autor = usuario.nombre
                     )
                 }
                 composable(

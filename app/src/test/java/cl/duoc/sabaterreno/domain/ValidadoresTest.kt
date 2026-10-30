@@ -3,6 +3,7 @@ package cl.duoc.sabaterreno.domain
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.validation.Campo
+import cl.duoc.sabaterreno.domain.validation.CierreValidator
 import cl.duoc.sabaterreno.domain.validation.LoginValidator
 import cl.duoc.sabaterreno.domain.validation.PautaValidator
 import cl.duoc.sabaterreno.domain.validation.TicketValidator
@@ -90,5 +91,22 @@ class ValidadoresTest {
             firmada = true
         )
         assertTrue(r.tieneError(Campo.OBSERVACION))
+    }
+
+    @Test
+    fun `cierre exige una resolucion no vacia`() {
+        val r = CierreValidator.validar("")
+        assertFalse(r.valido)
+        assertTrue(r.tieneError(Campo.RESOLUCION))
+    }
+
+    @Test
+    fun `cierre rechaza una resolucion demasiado breve`() {
+        assertFalse(CierreValidator.validar("listo").valido)
+    }
+
+    @Test
+    fun `cierre acepta una resolucion con detalle`() {
+        assertTrue(CierreValidator.validar("Se reemplazó el cable de red del terminal.").valido)
     }
 }

@@ -38,6 +38,11 @@ semáforo de estado que se calcula solo a partir de los tickets abiertos.
   severidad, comentario y foto de evidencia. Una falla *fuera de servicio*
   exige foto y una descripción con contexto suficiente.
 - **Listado de incidencias** con filtro entre abiertas y cerradas.
+- **Detalle de la incidencia** con la línea de pasos de su ciclo de vida
+  (detección, reporte, escalado o intervención, cierre), la evidencia
+  fotográfica y el historial completo de eventos. Según el rol permite
+  registrar la intervención, agregar notas y cerrar la incidencia con una
+  resolución validada. Al cerrarla, el semáforo del parking se recalcula solo.
 - **Guías de contingencia** con pasos y criterio de escalamiento al SAU.
 - **Pauta de mantención semanal** firmada con huella digital.
 - **Persistencia local** completa: los tickets, su historial, las mantenciones
@@ -98,7 +103,7 @@ sigue siendo usable y sólo se le explica qué no podrá hacer.
 
 ## Pruebas
 
-20 pruebas unitarias sobre la capa de dominio:
+23 pruebas unitarias sobre la capa de dominio:
 
 ```bash
 ./gradlew test
