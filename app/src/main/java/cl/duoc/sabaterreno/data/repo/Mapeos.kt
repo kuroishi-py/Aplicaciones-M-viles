@@ -3,11 +3,13 @@ package cl.duoc.sabaterreno.data.repo
 import cl.duoc.sabaterreno.data.local.EventoEntity
 import cl.duoc.sabaterreno.data.local.MantencionEntity
 import cl.duoc.sabaterreno.data.local.ParkingEntity
+import cl.duoc.sabaterreno.data.local.RondaEntity
 import cl.duoc.sabaterreno.data.local.TicketEntity
 import cl.duoc.sabaterreno.data.local.UsuarioEntity
 import cl.duoc.sabaterreno.domain.model.EventoTicket
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
+import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Ticket
 import cl.duoc.sabaterreno.domain.model.Usuario
 
@@ -52,3 +54,5 @@ fun MantencionEntity.aDominio() = Mantencion(
     id, parkingId, semana, etiquetaSemana, autor, instante,
     respuestas, observacion, fotoUri, firmadaConBiometria
 )
+
+fun RondaEntity.aDominio() = Ronda(id, parkingId, autor, instante, resultados)

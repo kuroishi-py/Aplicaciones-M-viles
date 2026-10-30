@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import cl.duoc.sabaterreno.domain.model.EstadoTicket
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
+import cl.duoc.sabaterreno.domain.model.ResultadoRonda
 import cl.duoc.sabaterreno.domain.model.Rol
 import cl.duoc.sabaterreno.domain.model.Severidad
 
@@ -79,4 +80,13 @@ data class MantencionEntity(
     val observacion: String,
     val fotoUri: String?,
     val firmadaConBiometria: Boolean
+)
+
+@Entity(tableName = "rondas", indices = [Index("parkingId")])
+data class RondaEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val parkingId: String,
+    val autor: String,
+    val instante: Long,
+    val resultados: Map<String, ResultadoRonda>
 )

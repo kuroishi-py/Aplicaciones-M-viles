@@ -3,12 +3,15 @@ package cl.duoc.sabaterreno.data.repo
 import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.data.local.EventoEntity
 import cl.duoc.sabaterreno.data.local.MantencionEntity
+import cl.duoc.sabaterreno.data.local.RondaEntity
 import cl.duoc.sabaterreno.data.local.SabaDatabase
 import cl.duoc.sabaterreno.data.local.Semilla
 import cl.duoc.sabaterreno.domain.model.EstadoTicket
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
+import cl.duoc.sabaterreno.domain.model.ResultadoRonda
+import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.model.Ticket
 import cl.duoc.sabaterreno.domain.model.Usuario
@@ -147,6 +150,25 @@ class SabaRepository(private val db: SabaDatabase) {
             )
         )
     }
+
+    fun rondas(parkingId: String): Flow<List<Ronda>> =
+        db.rondas().porParking(parkingId).map { lista -> lista.map { it.aDominio() } }
+
+    fun ultimaRonda(parkingId: String): Flow<Ronda?> =
+        db.rondas().ultima(parkingId).map { it?.aDominio() }
+
+    suspend fun guardarRonda(
+        parkingId: String,
+        autor: String,
+        resultados: Map<String, ResultadoRonda>
+    ): Long = db.rondas().insertar(
+        RondaEntity(
+            parkingId = parkingId,
+            autor = autor,
+            instante = System.currentTimeMillis(),
+            resultados = resultados
+        )
+    )
 
     fun equipos() = Catalogo.equipos
 

@@ -123,3 +123,26 @@ object CatalogoFallas {
 
     fun para(tipo: TipoEquipo): List<String> = porTipo[tipo].orEmpty()
 }
+
+/** Resultado de revisar un equipo durante la ronda de turno. */
+enum class ResultadoRonda(val etiqueta: String) {
+    CONFORME("Conforme"),
+    OBSERVADO("Observado")
+}
+
+/**
+ * Recorrido de turno: la persona revisa equipo por equipo al empezar su
+ * jornada y deja constancia de cuáles quedaron observados.
+ */
+data class Ronda(
+    val id: Long = 0,
+    val parkingId: String,
+    val autor: String,
+    val instante: Long,
+    val resultados: Map<String, ResultadoRonda>
+) {
+    val conformes: Int get() = resultados.values.count { it == ResultadoRonda.CONFORME }
+    val observados: Int get() = resultados.values.count { it == ResultadoRonda.OBSERVADO }
+    val equiposObservados: List<String>
+        get() = resultados.filterValues { it == ResultadoRonda.OBSERVADO }.keys.toList()
+}

@@ -61,6 +61,8 @@ import cl.duoc.sabaterreno.ui.pantallas.MantencionScreen
 import cl.duoc.sabaterreno.ui.pantallas.MantencionViewModel
 import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketScreen
 import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketViewModel
+import cl.duoc.sabaterreno.ui.pantallas.RondaScreen
+import cl.duoc.sabaterreno.ui.pantallas.RondaViewModel
 import cl.duoc.sabaterreno.ui.pantallas.SelectorParking
 import cl.duoc.sabaterreno.ui.pantallas.SoporteScreen
 import cl.duoc.sabaterreno.ui.pantallas.TicketScreen
@@ -76,6 +78,7 @@ private enum class Seccion(val ruta: String, val etiqueta: String, val icono: Im
 
 private const val RUTA_NUEVO = "nuevo"
 private const val RUTA_TICKET = "ticket/{id}"
+private const val RUTA_RONDA = "ronda"
 
 private fun rutaTicket(id: String) = "ticket/$id"
 
@@ -111,6 +114,7 @@ fun SabaApp(repo: SabaRepository) {
     val entradaActual by nav.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination
     val tickets by repo.ticketsDe(parking.id).collectAsStateWithLifecycle(emptyList())
+    val ultimaRonda by repo.ultimaRonda(parking.id).collectAsStateWithLifecycle(null)
     val equipos = sesion.equiposVisibles(Catalogo.equipos)
     val capacidades = sesion.capacidades
     val visibles = tickets.filter { t ->
@@ -131,7 +135,7 @@ fun SabaApp(repo: SabaRepository) {
                     }
                 },
                 navigationIcon = {
-                    if (rutaActual?.route == RUTA_NUEVO || rutaActual?.route == RUTA_TICKET) {
+                    if (rutaActual?.route in setOf(RUTA_NUEVO, RUTA_TICKET, RUTA_RONDA)) {
                         IconButton(onClick = { nav.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                         }
@@ -160,7 +164,7 @@ fun SabaApp(repo: SabaRepository) {
             )
         },
         bottomBar = {
-            if (rutaActual?.route != RUTA_NUEVO && rutaActual?.route != RUTA_TICKET) {
+            if (rutaActual?.route !in setOf(RUTA_NUEVO, RUTA_TICKET, RUTA_RONDA)) {
                 NavigationBar {
                     Seccion.entries.forEach { seccion ->
                         val seleccionada = rutaActual?.hierarchy?.any { it.route == seccion.ruta } == true
@@ -204,7 +208,9 @@ fun SabaApp(repo: SabaRepository) {
                         parkingId = parking.id,
                         equiposVisibles = equipos,
                         puedeReportar = capacidades?.crearTicket == true,
+                        ultimaRonda = ultimaRonda,
                         alReportar = { nav.navigate(RUTA_NUEVO) },
+                        alIniciarRonda = { nav.navigate(RUTA_RONDA) },
                         alAbrirEquipo = { equipo ->
                             // Si el equipo ya tiene una incidencia abierta se
                             // muestra esa, en vez de duplicar el reporte.
@@ -243,6 +249,25 @@ fun SabaApp(repo: SabaRepository) {
                                 alFallar = mantVm::firmaRechazada
                             )
                         }
+                    )
+                }
+                composable(
+                    RUTA_RONDA,
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260))
+                    },
+                    exitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(220))
+                    }
+                ) {
+                    val rondaVm: RondaViewModel =
+                        viewModel(factory = RondaViewModel.factory(repo, equipos))
+                    RondaScreen(
+                        vm = rondaVm,
+                        parkingId = parking.id,
+                        autor = usuario.nombre,
+                        alReportar = { nav.navigate(RUTA_NUEVO) },
+                        alTerminar = { nav.popBackStack() }
                     )
                 }
                 composable(

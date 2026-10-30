@@ -17,16 +17,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.duoc.sabaterreno.domain.model.Equipo
+import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.model.Ticket
 import cl.duoc.sabaterreno.domain.rules.Semaforo
@@ -41,7 +45,9 @@ fun EstadoScreen(
     parkingId: String,
     equiposVisibles: List<Equipo>,
     puedeReportar: Boolean,
+    ultimaRonda: Ronda?,
     alReportar: () -> Unit,
+    alIniciarRonda: () -> Unit,
     alAbrirEquipo: (Equipo) -> Unit
 ) {
     val estado = Semaforo.estadoParking(tickets, parkingId, equiposVisibles)
@@ -90,12 +96,31 @@ fun EstadoScreen(
 
         if (puedeReportar) {
             item {
-                Button(
-                    onClick = alReportar,
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Text("  Reportar una falla", style = MaterialTheme.typography.labelLarge)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = alIniciarRonda,
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Icon(Icons.Default.Checklist, contentDescription = null)
+                        Text("  Iniciar ronda de turno", style = MaterialTheme.typography.labelLarge)
+                    }
+                    OutlinedButton(
+                        onClick = alReportar,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Text("  Reportar una falla")
+                    }
+                    ultimaRonda?.let { ronda ->
+                        Text(
+                            "Última ronda: ${fechaCorta(ronda.instante)} · ${ronda.autor} · " +
+                                "${ronda.conformes} conformes, ${ronda.observados} observados",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }

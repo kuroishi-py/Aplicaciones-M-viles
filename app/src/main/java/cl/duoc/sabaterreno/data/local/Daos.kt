@@ -66,3 +66,15 @@ interface MantencionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(mantencion: MantencionEntity)
 }
+
+@Dao
+interface RondaDao {
+    @Query("SELECT * FROM rondas WHERE parkingId = :parkingId ORDER BY instante DESC")
+    fun porParking(parkingId: String): Flow<List<RondaEntity>>
+
+    @Query("SELECT * FROM rondas WHERE parkingId = :parkingId ORDER BY instante DESC LIMIT 1")
+    fun ultima(parkingId: String): Flow<RondaEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertar(ronda: RondaEntity): Long
+}

@@ -44,6 +44,10 @@ semáforo de estado que se calcula solo a partir de los tickets abiertos.
   registrar la intervención, agregar notas y cerrar la incidencia con una
   resolución validada. Al cerrarla, el semáforo del parking se recalcula solo.
 - **Guías de contingencia** con pasos y criterio de escalamiento al SAU.
+- **Ronda de turno** con tarjetas que se deslizan: se recorre equipo por
+  equipo marcando conforme u observado, con deshacer, y al terminar se ofrece
+  reportar cada equipo observado. El gesto no es obligatorio: los mismos
+  resultados están disponibles con botones y descritos para accesibilidad.
 - **Pauta de mantención semanal** firmada con huella digital.
 - **Persistencia local** completa: los tickets, su historial, las mantenciones
   y las fotos sobreviven al cierre de la aplicación.
@@ -103,7 +107,7 @@ sigue siendo usable y sólo se le explica qué no podrá hacer.
 
 ## Pruebas
 
-23 pruebas unitarias sobre la capa de dominio:
+30 pruebas unitarias sobre el dominio y el estado de la ronda:
 
 ```bash
 ./gradlew test
