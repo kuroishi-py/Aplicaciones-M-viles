@@ -114,7 +114,8 @@ fun EstadoScreen(
                     ultimaRonda?.let { ronda ->
                         Text(
                             "Última ronda: ${fechaCorta(ronda.instante)} · ${ronda.autor} · " +
-                                "${ronda.conformes} conformes, ${ronda.observados} observados",
+                                cantidad(ronda.conformes, "conforme", "conformes") + ", " +
+                                cantidad(ronda.observados, "observado", "observados"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

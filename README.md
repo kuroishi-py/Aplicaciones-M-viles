@@ -48,7 +48,12 @@ semáforo de estado que se calcula solo a partir de los tickets abiertos.
   equipo marcando conforme u observado, con deshacer, y al terminar se ofrece
   reportar cada equipo observado. El gesto no es obligatorio: los mismos
   resultados están disponibles con botones y descritos para accesibilidad.
-- **Pauta de mantención semanal** firmada con huella digital.
+- **Pauta de mantención semanal** firmada con huella digital (o el PIN del
+  teléfono como alternativa). Se registra una sola vez por semana y queda el
+  historial de semanas anteriores; los perfiles que sólo consultan ven el
+  cumplimiento sin poder registrarlo.
+- **La sesión se recuerda** entre aperturas: al volver a abrir la app se
+  retoma el parking en el que se estaba trabajando, sin pasar por el login.
 - **Persistencia local** completa: los tickets, su historial, las mantenciones
   y las fotos sobreviven al cierre de la aplicación.
 
@@ -107,7 +112,7 @@ sigue siendo usable y sólo se le explica qué no podrá hacer.
 
 ## Pruebas
 
-30 pruebas unitarias sobre el dominio y el estado de la ronda:
+35 pruebas unitarias sobre el dominio y el estado de la ronda:
 
 ```bash
 ./gradlew test

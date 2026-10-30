@@ -31,10 +31,12 @@ class SabaRepository(private val db: SabaDatabase) {
         if (db.usuarios().total() > 0) return
         db.usuarios().insertar(Semilla.usuarios)
         db.parkings().insertar(Semilla.parkings)
-        Semilla.tickets(System.currentTimeMillis()).forEach { (ticket, eventos) ->
+        val ahora = System.currentTimeMillis()
+        Semilla.tickets(ahora).forEach { (ticket, eventos) ->
             db.tickets().insertar(ticket)
             eventos.forEach { db.tickets().insertarEvento(it) }
         }
+        db.mantenciones().insertar(Semilla.mantencionAnterior(ahora))
     }
 
     /** Autentica comparando el hash; nunca se guarda la clave en claro. */
@@ -42,6 +44,10 @@ class SabaRepository(private val db: SabaDatabase) {
         val fila = db.usuarios().porRut(rutNormalizado) ?: return null
         return if (fila.claveHash == Semilla.hash(clave)) fila.aDominio() else null
     }
+
+    /** Usuario por RUT, sin clave: se usa para restaurar una sesión recordada. */
+    suspend fun usuarioPorRut(rut: String): Usuario? =
+        db.usuarios().porRut(rut)?.aDominio()
 
     fun parkings(): Flow<List<Parking>> =
         db.parkings().todos().map { lista -> lista.map { it.aDominio() } }

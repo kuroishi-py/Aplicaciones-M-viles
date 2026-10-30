@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +52,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import cl.duoc.sabaterreno.data.local.Catalogo
+import cl.duoc.sabaterreno.data.local.SesionStore
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.rules.Permisos
 import cl.duoc.sabaterreno.nativo.Biometria
@@ -84,10 +87,19 @@ private fun rutaTicket(id: String) = "ticket/$id"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SabaApp(repo: SabaRepository) {
-    val sesionVm: SesionViewModel = viewModel(factory = SesionViewModel.factory(repo))
+fun SabaApp(repo: SabaRepository, store: SesionStore) {
+    val sesionVm: SesionViewModel = viewModel(factory = SesionViewModel.factory(repo, store))
     val sesion by sesionVm.estado.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    // Mientras se lee la sesión recordada no se muestra nada: hacerlo
+    // provocaría un parpadeo del login antes de restaurarla.
+    if (sesion.restaurando) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     // Sin sesión: login y elección de parking.
     val usuario = sesion.usuario
@@ -233,12 +245,17 @@ fun SabaApp(repo: SabaRepository) {
                     )
                 }
                 composable(Seccion.MANTENCION.ruta) {
-                    val mantVm: MantencionViewModel =
-                        viewModel(factory = MantencionViewModel.factory(repo))
+                    val mantVm: MantencionViewModel = viewModel(
+                        factory = MantencionViewModel.factory(
+                            repo = repo,
+                            parkingId = parking.id,
+                            puedeRegistrar = capacidades?.registrarMantencion == true
+                        ),
+                        key = parking.id
+                    )
                     val activity = context as FragmentActivity
                     MantencionScreen(
                         vm = mantVm,
-                        parkingId = parking.id,
                         autor = usuario.nombre,
                         alPedirFirma = {
                             Biometria.firmar(

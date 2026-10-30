@@ -206,7 +206,8 @@ private fun ResumenRonda(
                 }
                 Text("Ronda completa", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "${estado.conformes} conformes · ${observados.size} observados",
+                    "${cantidad(estado.conformes, "conforme", "conformes")} · " +
+                        cantidad(observados.size, "observado", "observados"),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

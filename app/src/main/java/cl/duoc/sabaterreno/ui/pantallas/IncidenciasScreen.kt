@@ -33,6 +33,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** "1 observado" / "3 observados": concuerda el sustantivo con la cantidad. */
+fun cantidad(n: Int, singular: String, plural: String): String =
+    "$n ${if (n == 1) singular else plural}"
+
 fun fechaCorta(instante: Long): String =
     SimpleDateFormat("dd MMM, HH:mm", Locale("es", "CL")).format(Date(instante))
 

@@ -34,18 +34,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
 import cl.duoc.sabaterreno.domain.validation.Campo
+import cl.duoc.sabaterreno.ui.componentes.Pastilla
 import cl.duoc.sabaterreno.ui.theme.AmarilloDegradado
 import cl.duoc.sabaterreno.ui.theme.VerdeOperativo
 
 @Composable
 fun MantencionScreen(
     vm: MantencionViewModel,
-    parkingId: String,
     autor: String,
     alPedirFirma: () -> Unit
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val items = Catalogo.itemsPauta
+    val cumplida = estado.cumplidaEstaSemana
     val progreso by animateFloatAsState(
         targetValue = estado.completados.toFloat() / items.size,
         animationSpec = tween(400),
@@ -60,18 +61,108 @@ fun MantencionScreen(
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Mantención semanal", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "${estado.completados} de ${items.size} ítems revisados",
+                    "Semana del ${estado.semana.etiqueta}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                LinearProgressIndicator(
-                    progress = { progreso },
-                    modifier = Modifier.fillMaxWidth().height(6.dp)
-                )
+                if (cumplida == null && estado.puedeRegistrar) {
+                    Text(
+                        "${estado.completados} de ${items.size} ítems revisados",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LinearProgressIndicator(
+                        progress = { progreso },
+                        modifier = Modifier.fillMaxWidth().height(6.dp)
+                    )
+                }
             }
         }
 
-        items(items, key = { it.id }) { item ->
+
+        cumplida?.let { m ->
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = VerdeOperativo)
+                        Column(Modifier.weight(1f)) {
+                            Text("Pauta de esta semana cumplida", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${m.autor} · ${fechaCorta(m.instante)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (m.observados > 0) {
+                            Pastilla(cantidad(m.observados, "observado", "observados"), AmarilloDegradado)
+                        } else {
+                            Pastilla("Conforme", VerdeOperativo)
+                        }
+                    }
+                }
+            }
+            if (m.observacion.isNotBlank()) {
+                item {
+                    Text(m.observacion, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+
+        if (cumplida == null && !estado.puedeRegistrar) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        "Tu perfil puede consultar el cumplimiento, pero no registrar pautas.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        }
+
+        if (estado.anteriores.isNotEmpty()) {
+            item {
+                Text(
+                    "Mantenciones anteriores",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            items(estado.anteriores, key = { it.id }) { m ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "Semana del ${m.etiquetaSemana}",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (m.observados > 0) Pastilla(cantidad(m.observados, "observado", "observados"), AmarilloDegradado)
+                            else Pastilla("Conforme", VerdeOperativo)
+                        }
+                        Text(
+                            "${m.autor} · ${fechaCorta(m.instante)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (m.observacion.isNotBlank()) {
+                            Text(m.observacion, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (cumplida == null && estado.puedeRegistrar) items(items, key = { it.id }) { item ->
             val respuesta = estado.respuestas[item.id]
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -117,11 +208,11 @@ fun MantencionScreen(
             }
         }
 
-        estado.errorDe(Campo.ITEMS)?.let { error ->
+        if (cumplida == null && estado.puedeRegistrar) estado.errorDe(Campo.ITEMS)?.let { error ->
             item { Text(error, color = MaterialTheme.colorScheme.error) }
         }
 
-        if (estado.hayObservados) {
+        if (cumplida == null && estado.puedeRegistrar && estado.hayObservados) {
             item {
                 OutlinedTextField(
                     value = estado.observacion,
@@ -137,7 +228,7 @@ fun MantencionScreen(
             }
         }
 
-        item {
+        if (cumplida == null && estado.puedeRegistrar) item {
             // La firma es biométrica: no basta con marcar una casilla.
             Card(Modifier.fillMaxWidth()) {
                 Row(
@@ -156,8 +247,8 @@ fun MantencionScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            if (estado.firmada) "Identidad confirmada con huella."
-                            else "Se pedirá tu huella para dejar constancia.",
+                            if (estado.firmada) "Identidad confirmada por el sistema."
+                            else "Se pedirá tu huella o el PIN del teléfono.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -179,9 +270,9 @@ fun MantencionScreen(
             }
         }
 
-        item {
+        if (cumplida == null && estado.puedeRegistrar) item {
             Button(
-                onClick = { vm.guardar(parkingId, autor) },
+                onClick = { vm.guardar(autor) },
                 modifier = Modifier.fillMaxWidth().height(52.dp).padding(bottom = 8.dp)
             ) {
                 Text("Guardar mantención", style = MaterialTheme.typography.labelLarge)

@@ -1,8 +1,10 @@
 package cl.duoc.sabaterreno.data.local
 
 import cl.duoc.sabaterreno.domain.model.EstadoTicket
+import cl.duoc.sabaterreno.domain.model.RespuestaPauta
 import cl.duoc.sabaterreno.domain.model.Rol
 import cl.duoc.sabaterreno.domain.model.Severidad
+import cl.duoc.sabaterreno.domain.rules.SemanaOperacional
 import java.security.MessageDigest
 
 /**
@@ -128,6 +130,29 @@ object Semilla {
                 EventoEntity(ticketId = "SAU-2026-0409", instante = ahora - 30 * hora, autor = "Camila Rojas", detalle = "Ticket creado desde la app (Degradado)."),
                 EventoEntity(ticketId = "SAU-2026-0409", instante = ahora - 26 * hora, autor = "Diego Fuentes", detalle = "Cierre: se reemplazó el cable de red del terminal.")
             )
+        )
+    }
+
+    /** Pauta de la semana pasada, para que el historial no nazca vacío. */
+    fun mantencionAnterior(ahora: Long): MantencionEntity {
+        val haceUnaSemana = ahora - 7 * 24 * 3_600_000L
+        val semana = SemanaOperacional.de(haceUnaSemana)
+        return MantencionEntity(
+            parkingId = "apumanque",
+            semana = semana.clave,
+            etiquetaSemana = semana.etiqueta,
+            autor = "Camila Rojas",
+            instante = haceUnaSemana,
+            respuestas = mapOf(
+                "lpr" to RespuestaPauta.CONFORME,
+                "goma" to RespuestaPauta.CONFORME,
+                "pos" to RespuestaPauta.CONFORME,
+                "caj" to RespuestaPauta.OBSERVADO,
+                "sen" to RespuestaPauta.CONFORME
+            ),
+            observacion = "Rollo de boletas del cajero N° 2 al 20%.",
+            fotoUri = null,
+            firmadaConBiometria = true
         )
     }
 }
