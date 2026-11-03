@@ -50,8 +50,12 @@ private val perfilesDemo = listOf(
 fun LoginScreen(vm: LoginViewModel, alEntrar: (Usuario) -> Unit) {
     val estado by vm.estado.collectAsStateWithLifecycle()
 
+    // El inicio de sesión se entrega una sola vez y se consume: si quedara
+    // guardado, al cerrar sesión volvería a dispararse solo.
     LaunchedEffect(estado.usuarioAutenticado) {
-        estado.usuarioAutenticado?.let(alEntrar)
+        val usuario = estado.usuarioAutenticado ?: return@LaunchedEffect
+        alEntrar(usuario)
+        vm.sesionEntregada()
     }
 
     Column(

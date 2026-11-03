@@ -77,6 +77,18 @@ class LoginViewModel(private val repo: SabaRepository) : ViewModel() {
         }
     }
 
+    /**
+     * Marca el inicio de sesión como ya entregado.
+     *
+     * Este ViewModel vive mientras viva la pantalla principal, no mientras viva
+     * el formulario, así que sin esto conservaría al último usuario autenticado:
+     * al cerrar sesión, el login reaparecería y volvería a entregarlo de
+     * inmediato, dejando a la persona dentro otra vez.
+     */
+    fun sesionEntregada() = _estado.update {
+        it.copy(usuarioAutenticado = null, rut = "", clave = "", mostrarErrores = false)
+    }
+
     companion object {
         fun factory(repo: SabaRepository) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
