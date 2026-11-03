@@ -251,7 +251,10 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
                             parkingId = parking.id,
                             puedeRegistrar = capacidades?.registrarMantencion == true
                         ),
-                        key = parking.id
+                        // La clave incluye al usuario, no solo al parking: sus
+                        // permisos se fijan al crear el modelo, así que al
+                        // cambiar de persona hay que empezar uno nuevo.
+                        key = "${usuario.rut}-${parking.id}"
                     )
                     val activity = context as FragmentActivity
                     MantencionScreen(
