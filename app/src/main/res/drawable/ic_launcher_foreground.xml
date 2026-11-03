@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Primer plano del ícono: la "P" de estacionamiento, el mismo símbolo que la
+  app usa en su pantalla de inicio. El lienzo adaptativo mide 108dp y la zona
+  segura es el centro de 72dp, así que la letra se mantiene dentro de ese
+  margen para que ningún recorte del sistema la corte.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M40,30 L68,30 L68,62 L52,62 L52,78 L40,78 Z M52,42 L58,42 L58,50 L52,50 Z" />
+</vector>
