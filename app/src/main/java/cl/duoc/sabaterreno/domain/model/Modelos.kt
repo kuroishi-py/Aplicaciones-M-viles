@@ -35,8 +35,17 @@ enum class Rol(val etiqueta: String) {
 data class Parking(
     val id: String,
     val nombre: String,
-    val comuna: String
-)
+    val comuna: String,
+    /**
+     * Coordenadas del recinto. Las entrega el microservicio de operaciones y
+     * la app las usa para preguntarle a la API externa el clima del sector,
+     * que es el que afecta a los equipos a la intemperie.
+     */
+    val latitud: Double = 0.0,
+    val longitud: Double = 0.0
+) {
+    val tieneCoordenadas: Boolean get() = latitud != 0.0 || longitud != 0.0
+}
 
 data class Equipo(
     val id: String,

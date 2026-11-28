@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MantencionEntity::class,
         RondaEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Convertidores::class)
@@ -52,6 +52,19 @@ abstract class SabaDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * La versión 3 agrega las coordenadas del parking, que llegan desde el
+         * microservicio de operaciones y alimentan la consulta de clima a la
+         * API externa. Se migra agregando las columnas con valor por defecto,
+         * para no borrar los tickets ya registrados en el dispositivo.
+         */
+        private val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE parkings ADD COLUMN latitud REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE parkings ADD COLUMN longitud REAL NOT NULL DEFAULT 0.0")
+            }
+        }
+
         @Volatile private var instancia: SabaDatabase? = null
 
         fun obtener(context: Context): SabaDatabase =
@@ -60,7 +73,7 @@ abstract class SabaDatabase : RoomDatabase() {
                     context.applicationContext,
                     SabaDatabase::class.java,
                     "saba-terreno.db"
-                ).addMigrations(MIGRACION_1_2)
+                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3)
                     .build()
                     .also { instancia = it }
             }

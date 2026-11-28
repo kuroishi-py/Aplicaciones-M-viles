@@ -15,7 +15,7 @@ import cl.duoc.sabaterreno.domain.model.Usuario
 
 /** Traducción entre entidades de Room y modelos de dominio. */
 
-fun ParkingEntity.aDominio() = Parking(id, nombre, comuna)
+fun ParkingEntity.aDominio() = Parking(id, nombre, comuna, latitud, longitud)
 
 fun UsuarioEntity.aDominio() = Usuario(rut, nombre, rol, parkings)
 

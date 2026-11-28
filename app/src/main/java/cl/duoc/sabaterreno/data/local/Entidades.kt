@@ -29,7 +29,10 @@ data class UsuarioEntity(
 data class ParkingEntity(
     @PrimaryKey val id: String,
     val nombre: String,
-    val comuna: String
+    val comuna: String,
+    /** Las entrega el microservicio de operaciones; 0.0 = aún sin sincronizar. */
+    val latitud: Double = 0.0,
+    val longitud: Double = 0.0
 )
 
 @Entity(tableName = "tickets", indices = [Index("parkingId"), Index("equipoId")])
