@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
 import cl.duoc.sabaterreno.domain.validation.Campo
 import cl.duoc.sabaterreno.ui.componentes.Pastilla
@@ -45,10 +44,11 @@ fun MantencionScreen(
     alPedirFirma: () -> Unit
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
-    val items = Catalogo.itemsPauta
+    // La pauta la define operaciones en el microservicio, no la app.
+    val items = estado.items
     val cumplida = estado.cumplidaEstaSemana
     val progreso by animateFloatAsState(
-        targetValue = estado.completados.toFloat() / items.size,
+        targetValue = if (items.isEmpty()) 0f else estado.completados.toFloat() / items.size,
         animationSpec = tween(400),
         label = "progresoPauta"
     )
@@ -260,6 +260,13 @@ fun MantencionScreen(
             }
             estado.errorDe(Campo.FIRMA)?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
+            }
+            AnimatedVisibility(estado.error != null) {
+                Text(
+                    estado.error.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
             AnimatedVisibility(estado.avisoFirma != null) {
                 Text(

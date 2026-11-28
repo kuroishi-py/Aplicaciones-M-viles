@@ -17,22 +17,32 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.duoc.sabaterreno.domain.model.Equipo
 import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.model.Ticket
+import cl.duoc.sabaterreno.domain.rules.Clima
 import cl.duoc.sabaterreno.domain.rules.Semaforo
 import cl.duoc.sabaterreno.ui.componentes.Pastilla
 import cl.duoc.sabaterreno.ui.componentes.PuntoEstado
@@ -46,6 +56,9 @@ fun EstadoScreen(
     equiposVisibles: List<Equipo>,
     puedeReportar: Boolean,
     ultimaRonda: Ronda?,
+    /** Estado de la conexión con los microservicios y clima de la API externa. */
+    conexion: EstadoUiState,
+    alRefrescar: () -> Unit,
     alReportar: () -> Unit,
     alIniciarRonda: () -> Unit,
     alAbrirEquipo: (Equipo) -> Unit
@@ -93,6 +106,14 @@ fun EstadoScreen(
                 }
             }
         }
+
+        // Clima del sector, desde la API externa. Es la única tarjeta que no
+        // sale de los microservicios propios y se marca como tal.
+        conexion.clima?.let { clima ->
+            item { TarjetaClima(clima) }
+        }
+
+        item { FranjaSincronizacion(conexion, alRefrescar) }
 
         if (puedeReportar) {
             item {
@@ -159,6 +180,138 @@ fun EstadoScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Condiciones del sector del parking, con el dato que viene de la API externa.
+ *
+ * Importa porque las barreras, el LPR y la luminaria de los accesos están a la
+ * intemperie: con lluvia la lectura de patentes falla más y la ronda cambia de
+ * prioridad. Si el servicio externo no responde, esta tarjeta no se dibuja y
+ * el resto de la pantalla sigue igual.
+ */
+@Composable
+private fun TarjetaClima(clima: Clima) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (clima.afectaEquiposExteriores) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+        )
+    ) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "Condiciones en terreno",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(clima.resumen, style = MaterialTheme.typography.titleMedium)
+
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                clima.temperatura?.let {
+                    DatoClima(Icons.Default.Thermostat, "${it.toInt()} °C")
+                }
+                clima.precipitacion?.let {
+                    DatoClima(Icons.Default.WaterDrop, "$it mm")
+                }
+                clima.viento?.let {
+                    DatoClima(Icons.Default.Air, "${it.toInt()} km/h")
+                }
+            }
+
+            clima.advertencia?.let { aviso ->
+                Text(
+                    aviso,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+            Text(
+                "Fuente: Open-Meteo (API externa)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun DatoClima(icono: ImageVector, texto: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icono, contentDescription = null, Modifier.height(18.dp))
+        Text(texto, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/**
+ * Estado de la conexión con los microservicios propios.
+ *
+ * Se muestra siempre, no sólo cuando falla: en terreno conviene saber si lo
+ * que se está mirando viene del servidor o es la última copia guardada en el
+ * teléfono.
+ */
+@Composable
+private fun FranjaSincronizacion(conexion: EstadoUiState, alRefrescar: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        when {
+            conexion.sincronizando -> {
+                CircularProgressIndicator(Modifier.height(16.dp))
+                Text(
+                    "Sincronizando con los microservicios...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            conexion.errorSincronizacion != null -> {
+                Icon(
+                    Icons.Default.CloudOff,
+                    contentDescription = null,
+                    Modifier.height(18.dp),
+                    tint = MaterialTheme.colorScheme.error
+                )
+                Text(
+                    "Sin conexión: se muestra la última copia guardada.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            else -> {
+                PuntoEstado(Severidad.OPERATIVO)
+                Text(
+                    buildString {
+                        append("Datos del servidor")
+                        conexion.semaforoDelServicio?.let {
+                            append(" · semáforo del servicio: ${it.etiqueta}")
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        TextButton(onClick = alRefrescar, enabled = !conexion.sincronizando) {
+            Icon(Icons.Default.Refresh, contentDescription = null, Modifier.height(18.dp))
+            Text(" Refrescar")
         }
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -32,7 +33,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,11 +61,38 @@ import java.io.File
 fun TicketScreen(
     vm: TicketViewModel,
     capacidades: Capacidades,
-    autor: String
+    autor: String,
+    /** Se llama cuando la incidencia se eliminó y esta pantalla ya no aplica. */
+    alEliminar: () -> Unit = {}
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     var historialAbierto by remember { mutableStateOf(false) }
     val ticket = estado.ticket
+
+    // Si el microservicio aceptó el borrado, ya no hay nada que mostrar aquí.
+    LaunchedEffect(estado.eliminado) {
+        if (estado.eliminado) alEliminar()
+    }
+
+    // Confirmación antes de eliminar: se lleva el historial completo del ticket.
+    if (estado.confirmandoBorrado) {
+        AlertDialog(
+            onDismissRequest = vm::cancelarBorrado,
+            title = { Text("¿Eliminar la incidencia?") },
+            text = {
+                Text(
+                    "Se borrará del servicio junto con todo su historial de " +
+                        "eventos. La acción no se puede deshacer."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = vm::confirmarBorrado) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = vm::cancelarBorrado) { Text("Cancelar") }
+            }
+        )
+    }
 
     if (estado.cargando) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -80,6 +111,9 @@ fun TicketScreen(
     val puedeIntervenir = capacidades.registrarIntervencion && ticket.estado == EstadoTicket.ESCALADO
     val puedeCerrar = capacidades.gestionarCierre && ticket.abierto
     val puedeNotar = capacidades.agregarNota && ticket.abierto
+    // Eliminar es la operación más destructiva del CRUD: se reserva a quien
+    // puede gestionar el cierre de la incidencia.
+    val puedeEliminar = capacidades.gestionarCierre
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -270,6 +304,44 @@ fun TicketScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // ---- Aviso cuando el microservicio rechazó la operación ----
+        estado.error?.let { mensaje ->
+            item {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Column(
+                        Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            mensaje,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        TextButton(onClick = vm::errorMostrado) { Text("Entendido") }
+                    }
+                }
+            }
+        }
+
+        // ---- Eliminar la incidencia ----
+        if (puedeEliminar) {
+            item {
+                OutlinedButton(
+                    onClick = vm::pedirBorrado,
+                    enabled = !estado.trabajando,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                    Text("  Eliminar incidencia")
                 }
             }
         }

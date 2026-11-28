@@ -51,12 +51,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavType
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.data.local.SesionStore
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.rules.Permisos
 import cl.duoc.sabaterreno.nativo.Biometria
 import cl.duoc.sabaterreno.ui.pantallas.EstadoScreen
+import cl.duoc.sabaterreno.ui.pantallas.EstadoViewModel
 import cl.duoc.sabaterreno.ui.pantallas.IncidenciasScreen
 import cl.duoc.sabaterreno.ui.pantallas.LoginScreen
 import cl.duoc.sabaterreno.ui.pantallas.LoginViewModel
@@ -115,7 +115,7 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
             nombre = usuario.nombre.substringBefore(' '),
             parkings = sesion.parkingsDisponibles,
             tickets = tickets,
-            equiposVisibles = sesion.equiposVisibles(Catalogo.equipos),
+            equiposVisibles = sesion.equiposVisibles,
             alElegir = sesionVm::elegirParking
         )
         return
@@ -127,10 +127,10 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
     val rutaActual = entradaActual?.destination
     val tickets by repo.ticketsDe(parking.id).collectAsStateWithLifecycle(emptyList())
     val ultimaRonda by repo.ultimaRonda(parking.id).collectAsStateWithLifecycle(null)
-    val equipos = sesion.equiposVisibles(Catalogo.equipos)
+    val equipos = sesion.equiposVisibles
     val capacidades = sesion.capacidades
     val visibles = tickets.filter { t ->
-        Permisos.puedeVer(usuario.rol, t, Catalogo.equipos)
+        Permisos.puedeVer(usuario.rol, t, sesion.equipos)
     }
 
     Scaffold(
@@ -215,12 +215,21 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
                 exitTransition = { fadeOut(tween(180)) }
             ) {
                 composable(Seccion.ESTADO.ruta) {
+                    // Sincroniza con los microservicios propios y consulta el
+                    // clima del sector en la API externa.
+                    val estadoVm: EstadoViewModel = viewModel(
+                        factory = EstadoViewModel.factory(repo, parking),
+                        key = parking.id
+                    )
+                    val conexion by estadoVm.estado.collectAsStateWithLifecycle()
                     EstadoScreen(
                         tickets = visibles,
                         parkingId = parking.id,
                         equiposVisibles = equipos,
                         puedeReportar = capacidades?.crearTicket == true,
                         ultimaRonda = ultimaRonda,
+                        conexion = conexion,
+                        alRefrescar = estadoVm::refrescar,
                         alReportar = { nav.navigate(RUTA_NUEVO) },
                         alIniciarRonda = { nav.navigate(RUTA_RONDA) },
                         alAbrirEquipo = { equipo ->
@@ -306,7 +315,9 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
                     TicketScreen(
                         vm = ticketVm,
                         capacidades = capacidades ?: Permisos.de(usuario.rol),
-                        autor = usuario.nombre
+                        autor = usuario.nombre,
+                        // Eliminada en el servicio: esta pantalla ya no aplica.
+                        alEliminar = { nav.popBackStack() }
                     )
                 }
                 composable(

@@ -181,6 +181,16 @@ fun NuevoTicketScreen(
             estado.errorDe(Campo.EVIDENCIA)?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
+            // El reporte sólo existe si el microservicio lo aceptó: el
+            // correlativo del ticket lo asigna él.
+            AnimatedVisibility(estado.errorEnvio != null, enter = fadeIn(), exit = fadeOut()) {
+                Text(
+                    estado.errorEnvio.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
             AnimatedVisibility(estado.avisoCamara != null, enter = fadeIn(), exit = fadeOut()) {
                 Text(
                     estado.avisoCamara.orEmpty(),

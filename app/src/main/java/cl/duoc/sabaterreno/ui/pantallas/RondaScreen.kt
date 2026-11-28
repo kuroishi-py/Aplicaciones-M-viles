@@ -211,11 +211,25 @@ private fun ResumenRonda(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (estado.guardada) {
-                    Text(
-                        "Guardada en el dispositivo.",
+                when {
+                    estado.guardando -> Text(
+                        "Enviando la ronda al servicio de operaciones...",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    estado.guardada -> Text(
+                        "Registrada en el servicio de operaciones.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    // El recorrido se guarda completo o no se guarda: una
+                    // ronda a medias no deja constancia de nada.
+                    estado.errorGuardado != null -> Text(
+                        estado.errorGuardado.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
