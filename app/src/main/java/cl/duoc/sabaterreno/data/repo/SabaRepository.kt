@@ -1,12 +1,26 @@
 package cl.duoc.sabaterreno.data.repo
 
 import cl.duoc.sabaterreno.data.local.Catalogo
-import cl.duoc.sabaterreno.data.local.EventoEntity
-import cl.duoc.sabaterreno.data.local.MantencionEntity
-import cl.duoc.sabaterreno.data.local.RondaEntity
 import cl.duoc.sabaterreno.data.local.SabaDatabase
 import cl.duoc.sabaterreno.data.local.Semilla
-import cl.duoc.sabaterreno.domain.model.EstadoTicket
+import cl.duoc.sabaterreno.data.remote.ApiClima
+import cl.duoc.sabaterreno.data.remote.ApiIncidencias
+import cl.duoc.sabaterreno.data.remote.ApiOperaciones
+import cl.duoc.sabaterreno.data.remote.AutorDto
+import cl.duoc.sabaterreno.data.remote.CierreDto
+import cl.duoc.sabaterreno.data.remote.MantencionCrearDto
+import cl.duoc.sabaterreno.data.remote.NotaDto
+import cl.duoc.sabaterreno.data.remote.Resultado
+import cl.duoc.sabaterreno.data.remote.ClienteHttp
+import cl.duoc.sabaterreno.data.remote.RondaCrearDto
+import cl.duoc.sabaterreno.data.remote.TicketActualizarDto
+import cl.duoc.sabaterreno.data.remote.TicketCrearDto
+import cl.duoc.sabaterreno.data.remote.TicketDto
+import cl.duoc.sabaterreno.data.remote.aDominio
+import cl.duoc.sabaterreno.data.remote.aEntidad
+import cl.duoc.sabaterreno.data.remote.llamar
+import cl.duoc.sabaterreno.domain.model.Equipo
+import cl.duoc.sabaterreno.domain.model.ItemPauta
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
@@ -15,28 +29,58 @@ import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.model.Ticket
 import cl.duoc.sabaterreno.domain.model.Usuario
+import cl.duoc.sabaterreno.domain.rules.Clima
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Única puerta de entrada a los datos. Los ViewModel hablan con esta clase y
- * nunca con Room directamente, así se puede cambiar la fuente de datos (o
- * sustituirla por un doble en un test) sin tocar la interfaz.
+ * Única puerta de entrada a los datos de la aplicación.
+ *
+ * ## Cómo se reparten las responsabilidades
+ *
+ * - **Los microservicios propios son la fuente de verdad.** Toda escritura
+ *   —crear, actualizar, cerrar, eliminar— se manda primero al servicio. Si el
+ *   servicio no la acepta, no se escribe nada en el teléfono: así la app nunca
+ *   muestra un dato que el sistema central no tiene.
+ * - **Room es la caché de lectura.** Lo que responde el servicio se guarda en
+ *   Room y la interfaz observa Room, no la red. De ahí que el listado siga
+ *   visible cuando el operador entra a un subterráneo sin señal, y que la
+ *   pantalla se refresque sola cuando llega la respuesta.
+ * - **El identificador del ticket lo asigna el servicio**, no la app. El SAU
+ *   usa ese correlativo por teléfono, y dos operadores sin red generarían el
+ *   mismo número. Por eso crear una incidencia sí exige conexión, y se le dice
+ *   con claridad a quien la reporta.
+ * - **La API externa de clima no toca la base.** Alimenta la interfaz y nada
+ *   más; si no responde, la tarjeta de clima simplemente no se muestra.
+ *
+ * Los ViewModel hablan con esta clase y nunca con Room ni con Retrofit
+ * directamente, así que en las pruebas se reemplaza por un doble.
  */
-class SabaRepository(private val db: SabaDatabase) {
+class SabaRepository(
+    private val db: SabaDatabase,
+    private val apiIncidencias: ApiIncidencias,
+    private val apiOperaciones: ApiOperaciones,
+    private val apiClima: ApiClima
+) {
 
+    // ----------------------------------------------------------------------- //
+    // Arranque y autenticación
+    // ----------------------------------------------------------------------- //
+
+    /**
+     * Carga los datos mínimos para que la app abra incluso antes de hablar con
+     * los servicios: usuarios y la red de parkings.
+     *
+     * La autenticación se resuelve contra Room a propósito. Un operador de
+     * terreno tiene que poder entrar a la app en el subterráneo del parking,
+     * donde no hay señal; un login que dependa de la red lo deja afuera justo
+     * cuando más necesita reportar.
+     */
     suspend fun sembrarSiHaceFalta() {
         if (db.usuarios().total() > 0) return
         db.usuarios().insertar(Semilla.usuarios)
         db.parkings().insertar(Semilla.parkings)
-        val ahora = System.currentTimeMillis()
-        Semilla.tickets(ahora).forEach { (ticket, eventos) ->
-            db.tickets().insertar(ticket)
-            eventos.forEach { db.tickets().insertarEvento(it) }
-        }
-        db.mantenciones().insertar(Semilla.mantencionAnterior(ahora))
     }
 
     /** Autentica comparando el hash; nunca se guarda la clave en claro. */
@@ -49,6 +93,21 @@ class SabaRepository(private val db: SabaDatabase) {
     suspend fun usuarioPorRut(rut: String): Usuario? =
         db.usuarios().porRut(rut)?.aDominio()
 
+    // ----------------------------------------------------------------------- //
+    // Estado de los servicios
+    // ----------------------------------------------------------------------- //
+
+    /** True si ambos microservicios responden su sonda de salud. */
+    suspend fun serviciosArriba(): Boolean {
+        val uno = llamar { apiIncidencias.salud() }
+        val otro = llamar { apiOperaciones.salud() }
+        return uno.exitoso && otro.exitoso
+    }
+
+    // ----------------------------------------------------------------------- //
+    // Parkings (microservicio de operaciones)
+    // ----------------------------------------------------------------------- //
+
     fun parkings(): Flow<List<Parking>> =
         db.parkings().todos().map { lista -> lista.map { it.aDominio() } }
 
@@ -57,18 +116,91 @@ class SabaRepository(private val db: SabaDatabase) {
             if (usuario.accedeATodos) todos else todos.filter { it.id in usuario.parkings }
         }
 
+    /** Trae la red desde el servicio y deja la caché igual a lo que respondió. */
+    suspend fun sincronizarParkings(): Resultado<Int> =
+        when (val respuesta = llamar { apiOperaciones.parkings() }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.parkings().reemplazar(respuesta.valor.map { it.aEntidad() })
+                Resultado.Exito(respuesta.valor.size)
+            }
+        }
+
+    // ----------------------------------------------------------------------- //
+    // Catálogos (microservicio de operaciones, con respaldo local)
+    // ----------------------------------------------------------------------- //
+
+    /**
+     * Dotación de equipos. La define operaciones en el servicio, de modo que
+     * cambiarla sea desplegar el backend y no publicar una versión nueva en la
+     * tienda. Si el servicio no responde se usa la copia local, porque sin
+     * lista de equipos no hay ronda ni reporte posible.
+     */
+    suspend fun catalogoEquipos(): List<Equipo> =
+        llamar { apiOperaciones.equipos() }.valorONull()
+            ?.map { it.aDominio() }
+            ?.takeIf { it.isNotEmpty() }
+            ?: Catalogo.equipos
+
+    /** Ítems de la pauta semanal, con el mismo respaldo local. */
+    suspend fun catalogoPauta(): List<ItemPauta> =
+        llamar { apiOperaciones.itemsPauta() }.valorONull()
+            ?.map { it.aDominio() }
+            ?.takeIf { it.isNotEmpty() }
+            ?: Catalogo.itemsPauta
+
+    /** Copia local de la dotación: se usa donde hace falta sin suspender. */
+    fun equipos(): List<Equipo> = Catalogo.equipos
+
+    fun itemsPauta(): List<ItemPauta> = Catalogo.itemsPauta
+
+    // ----------------------------------------------------------------------- //
+    // Incidencias (microservicio de incidencias)
+    // ----------------------------------------------------------------------- //
+
     fun tickets(): Flow<List<Ticket>> =
         db.tickets().todos().map { lista -> lista.map { it.aDominio() } }
 
     fun ticketsDe(parkingId: String): Flow<List<Ticket>> =
         db.tickets().porParking(parkingId).map { lista -> lista.map { it.aDominio() } }
 
-    /** Ticket con su historial, combinando ambos flujos. */
+    /** Ticket con su historial, combinando ambos flujos de la caché. */
     fun ticketConHistorial(id: String): Flow<Ticket?> =
         combine(db.tickets().porId(id), db.tickets().eventosDe(id)) { t, eventos ->
             t?.aDominio(eventos.map { it.aDominio() })
         }
 
+    /**
+     * Baja todas las incidencias desde el servicio y reemplaza la caché.
+     *
+     * Se trae la red completa y no sólo el parking actual porque el semáforo
+     * del selector de parkings los muestra todos a la vez.
+     */
+    suspend fun sincronizarTickets(): Resultado<Int> =
+        when (val respuesta = llamar { apiIncidencias.tickets() }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                val tickets = respuesta.valor.map { it.aEntidad() }
+                val eventos = respuesta.valor.flatMap { dto -> dto.eventos.map { it.aEntidad() } }
+                db.tickets().reemplazar(tickets, eventos)
+                Resultado.Exito(tickets.size)
+            }
+        }
+
+    /** Refresca un solo ticket: se usa al abrir su detalle. */
+    suspend fun sincronizarTicket(id: String): Resultado<Unit> =
+        when (val respuesta = llamar { apiIncidencias.ticket(id) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                guardarEnCache(respuesta.valor)
+                Resultado.Exito(Unit)
+            }
+        }
+
+    /**
+     * Crea la incidencia en el servicio y guarda en la caché lo que éste
+     * devolvió, con el correlativo y los eventos que él generó.
+     */
     suspend fun crearTicket(
         parkingId: String,
         equipoId: String,
@@ -77,60 +209,108 @@ class SabaRepository(private val db: SabaDatabase) {
         observacion: String,
         fotoUri: String?,
         autor: String
-    ): String {
-        val correlativo = (db.tickets().ultimoCorrelativo() ?: 0) + 1
-        val anio = java.time.Year.now().value
-        val id = "SAU-$anio-%04d".format(correlativo)
-        val ahora = System.currentTimeMillis()
-        db.tickets().insertar(
-            Ticket(
-                id = id,
-                parkingId = parkingId,
-                equipoId = equipoId,
-                falla = falla,
-                severidad = severidad,
-                estado = EstadoTicket.ESCALADO,
-                autor = autor,
-                observacion = observacion,
-                creado = ahora,
-                fotoUri = fotoUri
-            ).aEntidad()
+    ): Resultado<String> {
+        val cuerpo = TicketCrearDto(
+            parkingId = parkingId,
+            equipoId = equipoId,
+            falla = falla,
+            severidad = severidad.name,
+            autor = autor,
+            observacion = observacion,
+            fotoUri = fotoUri
         )
-        registrarEvento(id, autor, "Ticket creado desde la app (${severidad.etiqueta}).")
-        registrarEvento(id, "Sistema", "Notificación enviada al SAU (simulada en este prototipo).")
-        return id
+        return when (val respuesta = llamar { apiIncidencias.crearTicket(cuerpo) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                guardarEnCache(respuesta.valor)
+                Resultado.Exito(respuesta.valor.id)
+            }
+        }
     }
 
-    suspend fun registrarIntervencion(ticketId: String, autor: String) {
-        val actual = db.tickets().porId(ticketId).first() ?: return
-        db.tickets().actualizar(actual.copy(estado = EstadoTicket.EN_INTERVENCION))
-        registrarEvento(ticketId, autor, "Intervención registrada en el sitio.")
-    }
-
-    suspend fun cerrarTicket(ticketId: String, resolucion: String, autor: String) {
-        val actual = db.tickets().porId(ticketId).first() ?: return
-        db.tickets().actualizar(
-            actual.copy(estado = EstadoTicket.CERRADO, cerrado = System.currentTimeMillis())
+    /** Actualiza los datos de la incidencia (la U del CRUD). */
+    suspend fun actualizarTicket(
+        ticketId: String,
+        falla: String? = null,
+        severidad: Severidad? = null,
+        observacion: String? = null,
+        fotoUri: String? = null
+    ): Resultado<Unit> {
+        val cuerpo = TicketActualizarDto(
+            falla = falla,
+            severidad = severidad?.name,
+            observacion = observacion,
+            fotoUri = fotoUri
         )
-        registrarEvento(ticketId, autor, "Cierre: $resolucion")
+        return guardarRespuesta { apiIncidencias.actualizarTicket(ticketId, cuerpo) }
     }
 
-    suspend fun agregarNota(ticketId: String, nota: String, autor: String) =
-        registrarEvento(ticketId, autor, "Nota: $nota")
+    suspend fun registrarIntervencion(ticketId: String, autor: String): Resultado<Unit> =
+        guardarRespuesta { apiIncidencias.registrarIntervencion(ticketId, AutorDto(autor)) }
 
-    private suspend fun registrarEvento(ticketId: String, autor: String, detalle: String) {
-        db.tickets().insertarEvento(
-            EventoEntity(
-                ticketId = ticketId,
-                instante = System.currentTimeMillis(),
-                autor = autor,
-                detalle = detalle
+    suspend fun cerrarTicket(
+        ticketId: String,
+        resolucion: String,
+        autor: String
+    ): Resultado<Unit> =
+        guardarRespuesta { apiIncidencias.cerrarTicket(ticketId, CierreDto(resolucion, autor)) }
+
+    /**
+     * Agrega una nota al historial. El servicio devuelve sólo el evento creado,
+     * así que después se vuelve a pedir el ticket completo para que la caché
+     * quede con el historial al día.
+     */
+    suspend fun agregarNota(ticketId: String, nota: String, autor: String): Resultado<Unit> =
+        when (val respuesta = llamar { apiIncidencias.agregarNota(ticketId, NotaDto(nota, autor)) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> sincronizarTicket(ticketId)
+        }
+
+    /**
+     * Elimina la incidencia (la D del CRUD). Se borra primero en el servicio y
+     * sólo después en la caché: si el servicio la rechaza, el teléfono sigue
+     * mostrando lo que el sistema central tiene.
+     */
+    suspend fun eliminarTicket(ticketId: String): Resultado<Unit> =
+        when (val respuesta = llamar { apiIncidencias.eliminarTicket(ticketId) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.tickets().borrarPorId(ticketId)
+                Resultado.Exito(Unit)
+            }
+        }
+
+    /**
+     * Semáforo calculado por el servicio.
+     *
+     * La app también lo sabe calcular —lo hace para trabajar sin señal— pero
+     * este endpoint es el que ve cualquier otro cliente del sistema, así que
+     * sirve para contrastar que ambos digan lo mismo.
+     */
+    suspend fun semaforoRemoto(parkingId: String): Resultado<Severidad> =
+        when (val respuesta = llamar { apiIncidencias.semaforo(parkingId) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> Resultado.Exito(
+                runCatching { Severidad.valueOf(respuesta.valor.severidad) }
+                    .getOrDefault(Severidad.OPERATIVO)
             )
-        )
-    }
+        }
+
+    // ----------------------------------------------------------------------- //
+    // Pauta de mantención (microservicio de operaciones)
+    // ----------------------------------------------------------------------- //
 
     fun mantenciones(parkingId: String): Flow<List<Mantencion>> =
         db.mantenciones().porParking(parkingId).map { lista -> lista.map { it.aDominio() } }
+
+    suspend fun sincronizarMantenciones(parkingId: String): Resultado<Int> =
+        when (val respuesta = llamar { apiOperaciones.mantenciones(parkingId) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.mantenciones().reemplazarDe(parkingId, respuesta.valor.map { it.aEntidad() })
+                Resultado.Exito(respuesta.valor.size)
+            }
+        }
 
     suspend fun guardarMantencion(
         parkingId: String,
@@ -141,21 +321,38 @@ class SabaRepository(private val db: SabaDatabase) {
         observacion: String,
         fotoUri: String?,
         firmadaConBiometria: Boolean
-    ) {
-        db.mantenciones().insertar(
-            MantencionEntity(
-                parkingId = parkingId,
-                semana = semana,
-                etiquetaSemana = etiquetaSemana,
-                autor = autor,
-                instante = System.currentTimeMillis(),
-                respuestas = respuestas,
-                observacion = observacion,
-                fotoUri = fotoUri,
-                firmadaConBiometria = firmadaConBiometria
-            )
+    ): Resultado<Unit> {
+        val cuerpo = MantencionCrearDto(
+            parkingId = parkingId,
+            semana = semana,
+            etiquetaSemana = etiquetaSemana,
+            autor = autor,
+            respuestas = respuestas.mapValues { it.value.name },
+            observacion = observacion,
+            fotoUri = fotoUri,
+            firmadaConBiometria = firmadaConBiometria
         )
+        return when (val respuesta = llamar { apiOperaciones.guardarMantencion(cuerpo) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.mantenciones().insertar(respuesta.valor.aEntidad())
+                Resultado.Exito(Unit)
+            }
+        }
     }
+
+    suspend fun eliminarMantencion(mantencionId: Long): Resultado<Unit> =
+        when (val respuesta = llamar { apiOperaciones.eliminarMantencion(mantencionId) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.mantenciones().borrarPorId(mantencionId)
+                Resultado.Exito(Unit)
+            }
+        }
+
+    // ----------------------------------------------------------------------- //
+    // Rondas de turno (microservicio de operaciones)
+    // ----------------------------------------------------------------------- //
 
     fun rondas(parkingId: String): Flow<List<Ronda>> =
         db.rondas().porParking(parkingId).map { lista -> lista.map { it.aDominio() } }
@@ -163,20 +360,106 @@ class SabaRepository(private val db: SabaDatabase) {
     fun ultimaRonda(parkingId: String): Flow<Ronda?> =
         db.rondas().ultima(parkingId).map { it?.aDominio() }
 
+    suspend fun sincronizarRondas(parkingId: String): Resultado<Int> =
+        when (val respuesta = llamar { apiOperaciones.rondas(parkingId) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.rondas().reemplazarDe(parkingId, respuesta.valor.map { it.aEntidad() })
+                Resultado.Exito(respuesta.valor.size)
+            }
+        }
+
     suspend fun guardarRonda(
         parkingId: String,
         autor: String,
         resultados: Map<String, ResultadoRonda>
-    ): Long = db.rondas().insertar(
-        RondaEntity(
+    ): Resultado<Long> {
+        val cuerpo = RondaCrearDto(
             parkingId = parkingId,
             autor = autor,
-            instante = System.currentTimeMillis(),
-            resultados = resultados
+            resultados = resultados.mapValues { it.value.name }
         )
-    )
+        return when (val respuesta = llamar { apiOperaciones.crearRonda(cuerpo) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.rondas().insertar(respuesta.valor.aEntidad())
+                Resultado.Exito(respuesta.valor.id)
+            }
+        }
+    }
 
-    fun equipos() = Catalogo.equipos
+    suspend fun eliminarRonda(rondaId: Long): Resultado<Unit> =
+        when (val respuesta = llamar { apiOperaciones.eliminarRonda(rondaId) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.rondas().borrarPorId(rondaId)
+                Resultado.Exito(Unit)
+            }
+        }
 
-    fun itemsPauta() = Catalogo.itemsPauta
+    // ----------------------------------------------------------------------- //
+    // API externa: clima del sector
+    // ----------------------------------------------------------------------- //
+
+    /**
+     * Condiciones del sector del parking, desde Open-Meteo.
+     *
+     * No se guarda en la base: es información de contexto que caduca en
+     * minutos y que no pertenece al sistema. Un parking sin coordenadas
+     * cargadas devuelve un fallo en vez de consultar el punto (0, 0).
+     */
+    suspend fun climaDe(parking: Parking): Resultado<Clima> {
+        if (!parking.tieneCoordenadas) {
+            return Resultado.Fallo(
+                Resultado.Motivo.DATOS_INVALIDOS,
+                "El parking aún no tiene coordenadas cargadas."
+            )
+        }
+        return when (val respuesta = llamar { apiClima.actual(parking.latitud, parking.longitud) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> respuesta.valor.aDominio()
+                ?.let { Resultado.Exito(it) }
+                ?: Resultado.Fallo(
+                    Resultado.Motivo.ERROR_DEL_SERVICIO,
+                    "El servicio de clima respondió sin datos actuales."
+                )
+        }
+    }
+
+    // ----------------------------------------------------------------------- //
+    // Ayudas internas
+    // ----------------------------------------------------------------------- //
+
+    /** Guarda en Room el ticket y el historial tal como vinieron del servicio. */
+    private suspend fun guardarEnCache(dto: TicketDto) {
+        db.tickets().guardarConEventos(
+            dto.aEntidad(),
+            dto.eventos.map { it.aEntidad() }
+        )
+    }
+
+    /**
+     * Ejecuta una operación que devuelve el ticket ya actualizado y refresca la
+     * caché con esa respuesta. Evita repetir el mismo `when` en cada escritura.
+     */
+    private suspend fun guardarRespuesta(
+        bloque: suspend () -> TicketDto
+    ): Resultado<Unit> =
+        when (val respuesta = llamar(bloque)) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                guardarEnCache(respuesta.valor)
+                Resultado.Exito(Unit)
+            }
+        }
+
+    companion object {
+        /** Construye el repositorio con los clientes HTTP reales de la app. */
+        fun deProduccion(db: SabaDatabase): SabaRepository = SabaRepository(
+            db = db,
+            apiIncidencias = ClienteHttp.incidencias,
+            apiOperaciones = ClienteHttp.operaciones,
+            apiClima = ClienteHttp.clima
+        )
+    }
 }

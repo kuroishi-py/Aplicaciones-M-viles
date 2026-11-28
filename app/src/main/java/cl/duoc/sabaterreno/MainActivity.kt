@@ -19,7 +19,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repo = SabaRepository(SabaDatabase.obtener(applicationContext))
+        // El repositorio se arma con los clientes HTTP reales de los
+        // microservicios y de la API externa; en las pruebas se le pasan dobles.
+        val repo = SabaRepository.deProduccion(SabaDatabase.obtener(applicationContext))
         val store = SesionStore(applicationContext)
         setContent {
             SabaTerrenoTheme {
