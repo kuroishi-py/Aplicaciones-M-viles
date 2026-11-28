@@ -1,0 +1,44 @@
+Definir el límite de cada microservicio y su base de datos
+`servicio-incidencias`: esquema, modelos ORM y conexión
+`servicio-incidencias`: CRUD de tickets con correlativo anual
+`servicio-incidencias`: ciclo de vida (intervención, cierre, notas)
+`servicio-incidencias`: endpoint de semáforo operacional
+`servicio-operaciones`: esquema de parkings, rondas y mantenciones
+`servicio-operaciones`: CRUD de rondas y pauta semanal
+`servicio-operaciones`: catálogos de equipos y pauta
+`servicio-operaciones`: indicador de cumplimiento
+Validaciones de entrada con Pydantic en los dos servicios
+Script `iniciar.sh` para levantar los dos servicios
+Agregar Retrofit, OkHttp y kotlinx.serialization al catálogo de versiones
+`ClienteHttp`: un Retrofit por destino, un OkHttpClient compartido
+Interfaces `ApiIncidencias` y `ApiOperaciones` con sus DTO
+`Resultado` sellado: traducir errores de red a algo que la interfaz explique
+Mapeos DTO ↔ dominio tolerantes a datos inesperados
+Repositorio: escritura contra el servicio, Room como caché de lectura
+URL de los servicios en `BuildConfig`, configurables sin tocar código
+Permiso de internet y política de tráfico en claro para los hosts locales
+Migración de Room a la versión 3 (coordenadas del parking)
+Eliminar incidencia desde la app, con confirmación
+Indicador de conexión y botón de refrescar en la pantalla de estado
+Mensajes de error cuando el servicio rechaza o no responde
+Elegir la API externa y justificar su lugar en el flujo
+`ApiClima`: interfaz Retrofit y DTO de Open-Meteo
+Interpretar el código WMO como regla del dominio
+Tarjeta de clima con advertencia para equipos a la intemperie
+Aislar la API externa: que su caída no afecte a los datos propios
+Agregar MockK, Turbine y JaCoCo; configurar el informe
+`ReglaDispatcherPrincipal` para probar ViewModel con corrutinas
+Pruebas del repositorio: la caché se escribe sólo si el servicio aceptó
+Pruebas de los mapeos remotos con datos corruptos
+Pruebas de `NuevoTicketViewModel` y `TicketViewModel`
+Pruebas de `MantencionViewModel`, `RondaViewModel` y `EstadoViewModel`
+Pruebas de los conversores de Room y de los permisos por rol
+Pruebas de los microservicios con pytest (lógica y endpoints)
+Llegar a 80 % de cobertura de la lógica y documentar las exclusiones
+Generar el `.jks` y configurar la firma en `build.gradle.kts`
+Generar y verificar el APK firmado con `apksigner`
+README: funcionalidades, endpoints, pasos para ejecutar
+README del backend: modelo de datos y reglas del servicio
+Guía de la defensa individual
+Evidencia del APK y de la llave
+Revisión cruzada final y subida a AVA

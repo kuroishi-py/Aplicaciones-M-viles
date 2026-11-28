@@ -1,0 +1,45 @@
+Nombre,Descripcion,Lista,Etiquetas,Responsable
+Definir el límite de cada microservicio y su base de datos,Épica 1 — Microservicios propios. Tarjeta 1 del plan de trabajo.,Hecho,backend,Ambos
+"`servicio-incidencias`: esquema, modelos ORM y conexión",Épica 1 — Microservicios propios. Tarjeta 2 del plan de trabajo.,Hecho,backend,Integrante A
+`servicio-incidencias`: CRUD de tickets con correlativo anual,Épica 1 — Microservicios propios. Tarjeta 3 del plan de trabajo.,Hecho,backend,Integrante A
+"`servicio-incidencias`: ciclo de vida (intervención, cierre, notas)",Épica 1 — Microservicios propios. Tarjeta 4 del plan de trabajo.,Hecho,backend,Integrante A
+`servicio-incidencias`: endpoint de semáforo operacional,Épica 1 — Microservicios propios. Tarjeta 5 del plan de trabajo.,Hecho,backend,Integrante A
+"`servicio-operaciones`: esquema de parkings, rondas y mantenciones",Épica 1 — Microservicios propios. Tarjeta 6 del plan de trabajo.,Hecho,backend,Integrante B
+`servicio-operaciones`: CRUD de rondas y pauta semanal,Épica 1 — Microservicios propios. Tarjeta 7 del plan de trabajo.,Hecho,backend,Integrante B
+`servicio-operaciones`: catálogos de equipos y pauta,Épica 1 — Microservicios propios. Tarjeta 8 del plan de trabajo.,Hecho,backend,Integrante B
+`servicio-operaciones`: indicador de cumplimiento,Épica 1 — Microservicios propios. Tarjeta 9 del plan de trabajo.,Hecho,backend,Integrante B
+Validaciones de entrada con Pydantic en los dos servicios,Épica 1 — Microservicios propios. Tarjeta 10 del plan de trabajo.,Hecho,backend,Ambos
+Script `iniciar.sh` para levantar los dos servicios,Épica 1 — Microservicios propios. Tarjeta 11 del plan de trabajo.,Hecho,backend,Integrante B
+"Agregar Retrofit, OkHttp y kotlinx.serialization al catálogo de versiones",Épica 2 — Integración de la app con los microservicios. Tarjeta 12 del plan de trabajo.,Hecho,app,Integrante A
+"`ClienteHttp`: un Retrofit por destino, un OkHttpClient compartido",Épica 2 — Integración de la app con los microservicios. Tarjeta 13 del plan de trabajo.,Hecho,app,Integrante A
+Interfaces `ApiIncidencias` y `ApiOperaciones` con sus DTO,Épica 2 — Integración de la app con los microservicios. Tarjeta 14 del plan de trabajo.,Hecho,app,Integrante A
+`Resultado` sellado: traducir errores de red a algo que la interfaz explique,Épica 2 — Integración de la app con los microservicios. Tarjeta 15 del plan de trabajo.,Hecho,app,Integrante A
+Mapeos DTO ↔ dominio tolerantes a datos inesperados,Épica 2 — Integración de la app con los microservicios. Tarjeta 16 del plan de trabajo.,Hecho,app,Integrante B
+"Repositorio: escritura contra el servicio, Room como caché de lectura",Épica 2 — Integración de la app con los microservicios. Tarjeta 17 del plan de trabajo.,Hecho,app,Integrante A
+"URL de los servicios en `BuildConfig`, configurables sin tocar código",Épica 2 — Integración de la app con los microservicios. Tarjeta 18 del plan de trabajo.,Hecho,app,Integrante B
+Permiso de internet y política de tráfico en claro para los hosts locales,Épica 2 — Integración de la app con los microservicios. Tarjeta 19 del plan de trabajo.,Hecho,app,Integrante B
+Migración de Room a la versión 3 (coordenadas del parking),Épica 2 — Integración de la app con los microservicios. Tarjeta 20 del plan de trabajo.,Hecho,app,Integrante B
+"Eliminar incidencia desde la app, con confirmación",Épica 2 — Integración de la app con los microservicios. Tarjeta 21 del plan de trabajo.,Hecho,app,Integrante A
+Indicador de conexión y botón de refrescar en la pantalla de estado,Épica 2 — Integración de la app con los microservicios. Tarjeta 22 del plan de trabajo.,Hecho,app,Integrante B
+Mensajes de error cuando el servicio rechaza o no responde,Épica 2 — Integración de la app con los microservicios. Tarjeta 23 del plan de trabajo.,Hecho,app,Ambos
+Elegir la API externa y justificar su lugar en el flujo,Épica 3 — API externa. Tarjeta 24 del plan de trabajo.,Hecho,api-externa,Ambos
+`ApiClima`: interfaz Retrofit y DTO de Open-Meteo,Épica 3 — API externa. Tarjeta 25 del plan de trabajo.,Hecho,api-externa,Integrante B
+Interpretar el código WMO como regla del dominio,Épica 3 — API externa. Tarjeta 26 del plan de trabajo.,Hecho,api-externa,Integrante B
+Tarjeta de clima con advertencia para equipos a la intemperie,Épica 3 — API externa. Tarjeta 27 del plan de trabajo.,Hecho,api-externa,Integrante B
+Aislar la API externa: que su caída no afecte a los datos propios,Épica 3 — API externa. Tarjeta 28 del plan de trabajo.,Hecho,api-externa,Integrante A
+"Agregar MockK, Turbine y JaCoCo; configurar el informe",Épica 4 — Pruebas unitarias. Tarjeta 29 del plan de trabajo.,Hecho,pruebas,Integrante A
+`ReglaDispatcherPrincipal` para probar ViewModel con corrutinas,Épica 4 — Pruebas unitarias. Tarjeta 30 del plan de trabajo.,Hecho,pruebas,Integrante A
+Pruebas del repositorio: la caché se escribe sólo si el servicio aceptó,Épica 4 — Pruebas unitarias. Tarjeta 31 del plan de trabajo.,Hecho,pruebas,Integrante A
+Pruebas de los mapeos remotos con datos corruptos,Épica 4 — Pruebas unitarias. Tarjeta 32 del plan de trabajo.,Hecho,pruebas,Integrante B
+Pruebas de `NuevoTicketViewModel` y `TicketViewModel`,Épica 4 — Pruebas unitarias. Tarjeta 33 del plan de trabajo.,Hecho,pruebas,Integrante A
+"Pruebas de `MantencionViewModel`, `RondaViewModel` y `EstadoViewModel`",Épica 4 — Pruebas unitarias. Tarjeta 34 del plan de trabajo.,Hecho,pruebas,Integrante B
+Pruebas de los conversores de Room y de los permisos por rol,Épica 4 — Pruebas unitarias. Tarjeta 35 del plan de trabajo.,Hecho,pruebas,Integrante B
+Pruebas de los microservicios con pytest (lógica y endpoints),Épica 4 — Pruebas unitarias. Tarjeta 36 del plan de trabajo.,Hecho,pruebas,Ambos
+Llegar a 80 % de cobertura de la lógica y documentar las exclusiones,Épica 4 — Pruebas unitarias. Tarjeta 37 del plan de trabajo.,Hecho,pruebas,Ambos
+Generar el `.jks` y configurar la firma en `build.gradle.kts`,Épica 5 — Entrega. Tarjeta 38 del plan de trabajo.,Hecho,entrega,Integrante A
+Generar y verificar el APK firmado con `apksigner`,Épica 5 — Entrega. Tarjeta 39 del plan de trabajo.,Hecho,entrega,Integrante A
+"README: funcionalidades, endpoints, pasos para ejecutar",Épica 5 — Entrega. Tarjeta 40 del plan de trabajo.,Hecho,entrega,Ambos
+README del backend: modelo de datos y reglas del servicio,Épica 5 — Entrega. Tarjeta 41 del plan de trabajo.,Hecho,entrega,Integrante B
+Guía de la defensa individual,Épica 5 — Entrega. Tarjeta 42 del plan de trabajo.,Hecho,entrega,Ambos
+Evidencia del APK y de la llave,Épica 5 — Entrega. Tarjeta 43 del plan de trabajo.,Hecho,entrega,Integrante A
+Revisión cruzada final y subida a AVA,Épica 5 — Entrega. Tarjeta 44 del plan de trabajo.,Hecho,entrega,Ambos

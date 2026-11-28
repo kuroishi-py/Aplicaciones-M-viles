@@ -1,10 +1,11 @@
 # Saba Terreno
 
 Aplicación móvil Android para la gestión de incidencias y continuidad
-operacional en una red de estacionamientos.
+operacional en una red de estacionamientos, con **microservicios propios** y
+consumo de una **API externa**.
 
 **Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles
-**Evaluación:** Parcial 2 — Encargo (entrega en parejas)
+**Evaluación:** Parcial 4 — Encargo (entrega en parejas) y Parcial 5 — Defensa
 **Equipo:** _(completar número de equipo)_
 
 | Integrante | RUT | Rol en el equipo |
@@ -14,7 +15,7 @@ operacional en una red de estacionamientos.
 
 ---
 
-## El problema
+## 1. El problema
 
 En un estacionamiento, cuando una barrera no sube o un cajero se traga los
 billetes, el operador de turno pierde tiempo buscando a quién avisar y el
@@ -22,53 +23,64 @@ registro de la falla queda en un cuaderno o en un grupo de WhatsApp. No hay
 trazabilidad, y la gerencia no tiene forma de ver el estado real de la red.
 
 Saba Terreno resuelve eso: el operador reporta la falla desde el teléfono con
-evidencia fotográfica, el ticket queda con historial, y cada parking muestra un
-semáforo de estado que se calcula solo a partir de los tickets abiertos.
+evidencia fotográfica, el ticket queda registrado **en el sistema central** con
+su historial, y cada parking muestra un semáforo de estado que se calcula a
+partir de los tickets abiertos.
 
-## Funcionalidades implementadas
+---
 
-- **Autenticación por RUT y contraseña**, con validación real de dígito
-  verificador (módulo 11) y contraseñas almacenadas como hash SHA-256.
-- **Cuatro roles con permisos distintos** (Operación terreno, IT, Gerencia,
-  Proveedor externo). El proveedor externo no tiene visibilidad sobre los
-  cajeros, porque manejan dinero.
-- **Semáforo operacional por equipo y por parking**, calculado como la peor
-  severidad entre los tickets abiertos de los equipos visibles para ese rol.
-- **Reporte de incidencias** con catálogo de fallas según el tipo de equipo,
-  severidad, comentario y foto de evidencia. Una falla *fuera de servicio*
-  exige foto y una descripción con contexto suficiente.
-- **Listado de incidencias** con filtro entre abiertas y cerradas.
-- **Detalle de la incidencia** con la línea de pasos de su ciclo de vida
-  (detección, reporte, escalado o intervención, cierre), la evidencia
-  fotográfica y el historial completo de eventos. Según el rol permite
-  registrar la intervención, agregar notas y cerrar la incidencia con una
-  resolución validada. Al cerrarla, el semáforo del parking se recalcula solo.
-- **Guías de contingencia** con pasos y criterio de escalamiento al SAU.
-- **Ronda de turno** con tarjetas que se deslizan: se recorre equipo por
-  equipo marcando conforme u observado, con deshacer, y al terminar se ofrece
-  reportar cada equipo observado. El gesto no es obligatorio: los mismos
-  resultados están disponibles con botones y descritos para accesibilidad.
-- **Pauta de mantención semanal** firmada con huella digital (o el PIN del
-  teléfono como alternativa). Se registra una sola vez por semana y queda el
-  historial de semanas anteriores; los perfiles que sólo consultan ven el
-  cumplimiento sin poder registrarlo.
-- **La sesión se recuerda** entre aperturas: al volver a abrir la app se
-  retoma el parking en el que se estaba trabajando, sin pasar por el login.
-- **Persistencia local** completa: los tickets, su historial, las mantenciones
-  y las fotos sobreviven al cierre de la aplicación.
+## 2. Arquitectura general
 
-## Arquitectura
+```
+┌─────────────────────────────┐        ┌──────────────────────────────────┐
+│  App Android (Kotlin)       │        │  Microservicios propios (FastAPI)│
+│                             │        │                                  │
+│  ui/        Compose + MVVM  │  HTTP  │  servicio-incidencias  :8001     │
+│  domain/    reglas puras    │◄──────►│    └── incidencias.db            │
+│  data/repo  repositorio     │Retrofit│                                  │
+│  data/local Room (caché)    │        │  servicio-operaciones  :8002     │
+│  data/remote Retrofit       │        │    └── operaciones.db            │
+└──────────┬──────────────────┘        └──────────────────────────────────┘
+           │
+           │ HTTPS  ┌────────────────────────────────┐
+           └───────►│  API externa: Open-Meteo       │
+                    │  clima del sector del parking  │
+                    └────────────────────────────────┘
+```
 
-El proyecto sigue **MVVM** con tres capas separadas por paquete:
+### Cómo se reparten las responsabilidades
+
+| Pieza | Rol |
+|---|---|
+| **Microservicios propios** | Fuente de verdad. Toda escritura pasa por ellos. Cada uno tiene su propia base de datos y nadie entra a la base del vecino. |
+| **Room (en el teléfono)** | Caché de lectura. La interfaz observa Room, no la red, así el listado sigue visible en un subterráneo sin señal. |
+| **API externa** | Sólo alimenta la interfaz. No escribe en ninguna base. Si no responde, su tarjeta no se dibuja y el resto sigue igual. |
+
+Tres decisiones que vale la pena justificar:
+
+1. **El identificador del ticket lo asigna el servicio, no la app.** El SAU usa
+   ese correlativo (`SAU-2026-0412`) por teléfono; dos operadores sin red
+   generarían el mismo número. Por eso crear una incidencia sí exige conexión,
+   y la pantalla lo dice con claridad.
+2. **El login es local (Room).** Un operador tiene que poder entrar a la app en
+   el subterráneo del parking, donde no hay señal. Un login contra el servidor
+   lo dejaría afuera justo cuando más necesita reportar.
+3. **El semáforo se calcula en los dos lados.** La app lo calcula con su caché
+   para funcionar sin red; el microservicio lo expone en
+   `/api/v1/parkings/{id}/semaforo` para que cualquier otro cliente del sistema
+   vea el mismo número. La pantalla muestra el del servicio cuando hay red.
+
+### Paquetes de la app móvil
 
 ```
 cl.duoc.sabaterreno
 ├── domain/                 Kotlin puro, sin dependencias de Android
 │   ├── model/              Modelos y catálogos del negocio
-│   ├── rules/              Semáforo y permisos por rol
+│   ├── rules/              Semáforo, permisos por rol, semana, clima
 │   └── validation/         RUT módulo 11 y validadores de formulario
 ├── data/
 │   ├── local/              Room: entidades, DAOs, conversores, semilla
+│   ├── remote/             Retrofit: interfaces de API, DTO, mapeos, Resultado
 │   └── repo/               Repositorio y mapeo entidad ↔ dominio
 ├── ui/
 │   ├── theme/              Paleta y tipografía
@@ -77,68 +89,218 @@ cl.duoc.sabaterreno
 └── nativo/                 Cámara (CameraX) y biometría
 ```
 
-**La validación vive en el dominio, no en la interfaz.** Los validadores son
-objetos sin estado que reciben los datos del formulario y devuelven un
-`ResultadoValidacion` con la lista de campos que fallaron. El ViewModel sólo
-orquesta: pide la validación y expone el resultado en su `UiState`. La pantalla
-decide cómo dibujar el error. Por eso las reglas se prueban sin levantar un
-`Activity`:
+### Paquetes de cada microservicio
 
-```kotlin
-val r = TicketValidator.validar(
-    equipoId = "barrera-out",
-    falla = "Brazo no sube",
-    severidad = Severidad.FUERA_DE_SERVICIO,
-    observacion = "corta",
-    fotoUri = null
-)
-assertFalse(r.valido)                      // falta evidencia y detalle
-assertNotNull(r.mensajeDe(Campo.EVIDENCIA))
+```
+backend/servicio-incidencias/
+├── app/
+│   ├── main.py             FastAPI: ciclo de vida, CORS, sonda de salud
+│   ├── configuracion.py    URL de la base y puerto, desde el entorno
+│   ├── base_datos.py       Motor SQLAlchemy, sesiones, dependencia de FastAPI
+│   ├── modelos.py          Entidades ORM (tablas)
+│   ├── esquemas.py         Pydantic: validación de entrada y forma de salida
+│   ├── repositorio.py      Acceso a datos y reglas del servicio
+│   ├── rutas.py            Endpoints HTTP
+│   └── semilla.py          Datos de ejemplo al arrancar
+├── conftest.py             Configuración de pruebas (base temporal)
+└── tests/                  Pruebas de la lógica y de los endpoints
 ```
 
-El flujo de datos es unidireccional: Room emite `Flow`, el repositorio los
-traduce a modelos de dominio, el ViewModel los expone como `StateFlow` y
-Compose se recompone solo.
+`servicio-operaciones` tiene la misma estructura, más `catalogos.py` (la
+dotación de equipos y la pauta semanal, que define operaciones).
 
-## Recursos nativos
+---
 
-| Recurso | Dónde se usa | Manejo seguro |
+## 3. Funcionalidades
+
+### En la app móvil
+
+- **Autenticación por RUT y contraseña**, con validación real de dígito
+  verificador (módulo 11) y contraseñas almacenadas como hash SHA-256.
+- **Cuatro roles con permisos distintos** (Operación terreno, IT, Gerencia,
+  Proveedor externo). El proveedor externo no tiene visibilidad sobre los
+  cajeros, porque manejan dinero.
+- **Semáforo operacional** por equipo y por parking, y contraste con el que
+  calcula el microservicio.
+- **CRUD completo de incidencias contra el microservicio**: reportar con
+  catálogo de fallas según el tipo de equipo, consultar el detalle con su
+  historial, actualizar severidad u observación, registrar intervención,
+  cerrar con una resolución validada y **eliminar** (con confirmación, porque
+  se lleva el historial completo).
+- **Guías de contingencia** con pasos y criterio de escalamiento al SAU.
+- **Ronda de turno** con tarjetas deslizables: se recorre equipo por equipo
+  marcando conforme u observado, con deshacer, y el recorrido completo se
+  registra en el microservicio de operaciones.
+- **Pauta de mantención semanal** firmada con huella digital (o el PIN del
+  teléfono), una vez por semana, con historial de semanas anteriores.
+- **Clima del sector desde la API externa**, con advertencia operativa cuando
+  las condiciones afectan a los equipos que están a la intemperie.
+- **La sesión se recuerda** entre aperturas, retomando el parking en que se
+  estaba trabajando.
+- **Indicador de conexión**: la pantalla de estado dice si lo que se muestra
+  viene del servidor o es la última copia guardada en el teléfono.
+
+### En los microservicios
+
+- Correlativo anual de tickets (`SAU-2026-0001`) asignado por el servicio.
+- Historial de eventos automático: creación, escalamiento, notas,
+  intervención y cierre, con autor e instante.
+- Validación de entrada con Pydantic (un ticket no puede nacer `OPERATIVO`,
+  una resolución de cierre exige al menos 10 caracteres, una ronda vacía no se
+  registra).
+- Conflictos como conflictos: cerrar dos veces una incidencia responde `409`,
+  no un error del servidor.
+- Borrado en cascada: al eliminar un ticket se eliminan sus eventos.
+- Indicadores calculados en el servidor: semáforo por parking y cumplimiento
+  de la pauta semanal.
+
+---
+
+## 4. Endpoints
+
+### Microservicio propio: incidencias — `http://localhost:8001`
+
+Documentación interactiva: <http://localhost:8001/docs>
+
+| Método | Ruta | Qué hace | CRUD |
+|---|---|---|---|
+| `GET` | `/salud` | Sonda de salud (servicio, versión, motor de base) | |
+| `GET` | `/api/v1/tickets` | Lista incidencias. Filtros: `parking_id`, `estado`, `solo_abiertos` | R |
+| `GET` | `/api/v1/tickets/{id}` | Detalle con su historial de eventos | R |
+| `GET` | `/api/v1/tickets/{id}/eventos` | Sólo el historial | R |
+| `POST` | `/api/v1/tickets` | Crea la incidencia y asigna el correlativo | **C** |
+| `PUT` | `/api/v1/tickets/{id}` | Actualiza falla, severidad, observación o evidencia | **U** |
+| `PATCH` | `/api/v1/tickets/{id}/intervencion` | Marca la incidencia en intervención | U |
+| `PATCH` | `/api/v1/tickets/{id}/cierre` | Cierra con su resolución | U |
+| `POST` | `/api/v1/tickets/{id}/eventos` | Agrega una nota al historial | C |
+| `DELETE` | `/api/v1/tickets/{id}` | Elimina la incidencia y su historial | **D** |
+| `GET` | `/api/v1/parkings/{id}/semaforo` | Semáforo operacional calculado en el servidor | R |
+
+### Microservicio propio: operaciones — `http://localhost:8002`
+
+Documentación interactiva: <http://localhost:8002/docs>
+
+| Método | Ruta | Qué hace | CRUD |
+|---|---|---|---|
+| `GET` | `/salud` | Sonda de salud | |
+| `GET` | `/api/v1/parkings` | Red de estacionamientos con sus coordenadas | R |
+| `GET` | `/api/v1/parkings/{id}` | Un parking | R |
+| `POST` | `/api/v1/parkings` | Incorpora un parking a la red | C |
+| `GET` | `/api/v1/equipos` | Dotación de equipos (catálogo) | R |
+| `GET` | `/api/v1/pauta` | Ítems de la pauta semanal (catálogo) | R |
+| `GET` | `/api/v1/rondas` | Rondas de un parking (`parking_id`) | R |
+| `GET` | `/api/v1/rondas/ultima` | Última ronda registrada (`parking_id`) | R |
+| `POST` | `/api/v1/rondas` | Registra la ronda de turno | **C** |
+| `DELETE` | `/api/v1/rondas/{id}` | Elimina una ronda registrada por error | **D** |
+| `GET` | `/api/v1/mantenciones` | Historial de pautas (`parking_id`) | R |
+| `POST` | `/api/v1/mantenciones` | Registra la pauta de la semana | **C** |
+| `PUT` | `/api/v1/mantenciones/{id}` | Corrige una pauta ya registrada | **U** |
+| `DELETE` | `/api/v1/mantenciones/{id}` | Elimina una pauta | **D** |
+| `GET` | `/api/v1/parkings/{id}/cumplimiento` | Indicador de cumplimiento semanal | R |
+
+### API externa: Open-Meteo — `https://api.open-meteo.com`
+
+| Método | Ruta | Qué entrega |
 |---|---|---|
-| **Cámara** (CameraX) | Evidencia fotográfica del ticket | Permiso en runtime pedido en el momento de usarla, no al abrir la app. Las fotos se guardan en el almacenamiento **interno** (`filesDir/evidencias`), no en la galería: son evidencia operacional. |
-| **Biometría** (BiometricPrompt) | Firma de la pauta de mantención | Sólo la confirmación del sistema marca la pauta como firmada. Si no hay hardware o huella inscrita, se explica el motivo en vez de fallar en silencio. |
+| `GET` | `/v1/forecast` | Clima actual del punto: temperatura, precipitación, código WMO y viento |
 
-Ambos degradan con elegancia: si la persona rechaza el permiso, el formulario
-sigue siendo usable y sólo se le explica qué no podrá hacer.
+Parámetros usados: `latitude`, `longitude`,
+`current=temperature_2m,precipitation,weather_code,wind_speed_10m`,
+`timezone=auto`.
 
-## Pruebas
+**Por qué el clima en una app de estacionamientos.** Las barreras, las cámaras
+LPR y la señalética de los accesos están a la intemperie: con lluvia la lectura
+de patentes falla más y la ronda de turno cambia de prioridad. Las coordenadas
+de cada parking las entrega el microservicio propio; el clima lo entrega la API
+externa. El dato se muestra como contexto en la pantalla de estado y **no se
+guarda en ninguna base**.
 
-35 pruebas unitarias sobre el dominio y el estado de la ronda:
+**Diferencia con los microservicios propios.** Son dos clientes Retrofit
+distintos, con URL base distinta y rutas distintas. La API externa es pública,
+sin clave de acceso, de sólo lectura y sobre HTTPS; además es **prescindible**:
+si no responde, la app funciona igual. Los microservicios propios, en cambio,
+son la fuente de verdad de los datos del negocio y sí reciben escrituras.
 
-```bash
-./gradlew test
-```
+---
 
-Cubren el módulo 11 del RUT (dígito numérico, K y 0), las reglas de cada
-validador, y el cálculo del semáforo — incluida una prueba de regresión que
-verifica que un proveedor externo no ve un parking en rojo por un ticket de
-cajero que no tiene permiso de ver.
-
-## Cómo ejecutar
+## 5. Pasos para ejecutar
 
 **Requisitos:** Android Studio Rabbit 2 (2026.2.2) o superior, JDK 17+,
-Android SDK con API 37.
+Android SDK con API 37, Python 3.11+.
 
-1. Clonar el repositorio y abrir la carpeta en Android Studio.
-2. Esperar la sincronización de Gradle (descarga las dependencias).
-3. Elegir un emulador con API 26 o superior, o conectar un dispositivo físico.
-4. Ejecutar con **Run ▸ app**.
+### 5.1 Levantar los microservicios (primero)
+
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+./iniciar.sh
+```
+
+`iniciar.sh` deja ambos servicios escuchando en todas las interfaces y espera a
+que respondan su sonda de salud:
+
+```
+servicio-incidencias  ->  http://localhost:8001/docs   (pid 13077)
+servicio-operaciones  ->  http://localhost:8002/docs   (pid 13078)
+  puerto 8001 arriba
+  puerto 8002 arriba
+```
+
+Para apagarlos: `./iniciar.sh --detener`. Los registros quedan en
+`backend/registros/`.
+
+También se pueden levantar uno a uno, que es lo que conviene para explicarlos:
+
+```bash
+cd backend/servicio-incidencias && ../.venv/bin/python -m uvicorn app.main:aplicacion --reload --port 8001
+cd backend/servicio-operaciones && ../.venv/bin/python -m uvicorn app.main:aplicacion --reload --port 8002
+```
+
+Al arrancar, cada servicio crea su esquema y carga datos de ejemplo si su tabla
+principal está vacía.
+
+### 5.2 Ejecutar la app
+
+En el **emulador** no hay que configurar nada: la app apunta a `10.0.2.2`, que
+es el alias con que el emulador llega al `localhost` del computador.
+
+1. Abrir la carpeta del proyecto en Android Studio y esperar la sincronización.
+2. Elegir un emulador con API 26 o superior.
+3. Ejecutar con **Run ▸ app**.
 
 Desde la terminal:
 
 ```bash
-./gradlew assembleDebug     # genera el APK de depuración
-./gradlew installDebug      # lo instala en el dispositivo conectado
-./gradlew test              # ejecuta las pruebas unitarias
+./gradlew installDebug
+```
+
+En un **teléfono físico** conectado al mismo Wi-Fi, hay que pasar la IP del
+computador — sin editar código:
+
+```bash
+./gradlew installDebug -PsabaHost=192.168.1.25
+```
+
+### 5.3 Otros comandos
+
+```bash
+./gradlew test                  # 269 pruebas unitarias de la app
+./gradlew jacocoInforme         # informe de cobertura
+./gradlew assembleRelease       # APK firmado
+cd backend && ./pruebas.sh      # 57 pruebas de los microservicios
+```
+
+### 5.4 Base de datos de los microservicios
+
+Por defecto cada servicio usa SQLite en su propia carpeta
+(`incidencias.db`, `operaciones.db`): no hay servidor que instalar y la
+demostración arranca en frío. El motor se cambia por variable de entorno, sin
+tocar código, porque SQLAlchemy abstrae el dialecto:
+
+```bash
+export SABA_DB_INCIDENCIAS="postgresql+psycopg://saba:clave@localhost:5432/incidencias"
+export SABA_DB_OPERACIONES="postgresql+psycopg://saba:clave@localhost:5432/operaciones"
 ```
 
 ### Perfiles de prueba
@@ -146,18 +308,191 @@ Desde la terminal:
 Los datos son ficticios. Los RUT son válidos según módulo 11 para que pasen la
 validación real de la aplicación.
 
-| Perfil | RUT | Contraseña |
-|---|---|---|
-| Operación terreno | 15.420.895-K | terreno2026 |
-| Tecnología e IT | 10.234.577-0 | tisaba2026 |
-| Gestión y dirección | 98.765.432-5 | gestion2026 |
-| Proveedor externo | 13.456.789-9 | soporte2026 |
+| Perfil | RUT | Contraseña | Puede |
+|---|---|---|---|
+| Operación terreno | 15.420.895-K | terreno2026 | Reportar, anotar, ronda, pauta |
+| Tecnología e IT | 10.234.577-0 | tisaba2026 | Todo el ciclo: intervenir, cerrar, eliminar |
+| Gestión y dirección | 98.765.432-5 | gestion2026 | Sólo consultar |
+| Proveedor externo | 13.456.789-9 | soporte2026 | Intervenir y anotar; no ve cajeros |
 
 > Para probar la biometría, el emulador necesita una huella inscrita:
 > *Settings ▸ Security ▸ Fingerprint*, y luego `adb -e emu finger touch 1`
 > cuando la aplicación pida la huella.
 
+---
+
+## 6. Pruebas unitarias
+
+| Suite | Pruebas |
+|---|---|
+| App móvil (`./gradlew test`) | **269** |
+| Microservicios (`backend/pruebas.sh`) | **57** |
+
+### Cobertura de la app
+
+```bash
+./gradlew jacocoInforme
+# app/build/reports/jacoco/jacocoInforme/html/index.html
+```
+
+| Métrica | Cobertura |
+|---|---|
+| Instrucciones | **89,6 %** |
+| Líneas | **92,7 %** |
+| Ramas | 79,1 % |
+
+Se mide la **lógica**: dominio, repositorio, capa de red y ViewModel. Queda
+fuera del informe lo que es sólo dibujo (los `@Composable`), el código generado
+y las clases que dependen del framework de Android. Los DAO también quedan
+fuera: su implementación la genera Room en tiempo de compilación y se valida
+con pruebas instrumentadas sobre un dispositivo; lo que sí se prueba aquí es
+que el repositorio los llame en el orden correcto.
+
+### Qué se prueba y qué se simula
+
+| Capa | Herramienta | Qué se simula |
+|---|---|---|
+| Dominio (`domain/`) | JUnit | Nada: es Kotlin puro |
+| Repositorio | JUnit + **MockK** | Las tres interfaces de API y los DAO de Room |
+| ViewModel | JUnit + **MockK** + `kotlinx-coroutines-test` | El repositorio completo |
+| Microservicios | **pytest** + `TestClient` | Nada: corren contra una base SQLite temporal |
+
+Las tres interfaces de API son interfaces precisamente para esto: con un doble
+se puede forzar un `404`, un `409` o una caída de red sin levantar el backend.
+Simular los DAO permite verificar la regla que de verdad importa: **la caché se
+escribe sólo cuando el servicio aceptó la operación**.
+
+Los ViewModel se prueban con `StandardTestDispatcher` a través de la regla
+`ReglaDispatcherPrincipal`, que reemplaza `Dispatchers.Main`. Como las
+corrutinas no avanzan solas, se puede comprobar el estado intermedio
+(«enviando», «guardando») y no sólo el final.
+
+---
+
+## 7. APK firmado y llave
+
+| Archivo | Ruta |
+|---|---|
+| APK firmado | [`../SabaTerreno.apk`](../SabaTerreno.apk) y `app/build/outputs/apk/release/app-release.apk` |
+| Almacén de claves | [`app/keystore/saba-terreno.jks`](app/keystore/saba-terreno.jks) |
+| Credenciales de firma | [`keystore.properties`](keystore.properties) |
+| Evidencia de la verificación | [`docs/evidencia-apk.md`](docs/evidencia-apk.md) |
+
+### Cómo se generó, paso a paso
+
+**1. Crear el almacén de claves** (una sola vez; la llave sirve para toda la
+vida de la app, porque Android exige que las actualizaciones vengan firmadas
+con la misma):
+
+```bash
+keytool -genkeypair \
+  -keystore app/keystore/saba-terreno.jks \
+  -alias saba-terreno \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -storetype JKS \
+  -dname "CN=Saba Terreno, OU=DSY1105, O=Duoc UC, L=Santiago, ST=Region Metropolitana, C=CL"
+```
+
+**2. Guardar las credenciales fuera del build**, en `keystore.properties`:
+
+```properties
+storeFile=app/keystore/saba-terreno.jks
+storePassword=SabaTerreno2026
+keyAlias=saba-terreno
+keyPassword=SabaTerreno2026
+```
+
+**3. Declarar la configuración de firma** en `app/build.gradle.kts`. Se lee el
+archivo de propiedades y, si no existe, la variante `release` se genera sin
+firmar en vez de romper el build en el computador de otra persona:
+
+```kotlin
+val propiedadesFirma = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+val hayFirma = propiedadesFirma.getProperty("storeFile") != null
+
+signingConfigs {
+    if (hayFirma) {
+        create("release") {
+            storeFile = rootProject.file(propiedadesFirma.getProperty("storeFile"))
+            storePassword = propiedadesFirma.getProperty("storePassword")
+            keyAlias = propiedadesFirma.getProperty("keyAlias")
+            keyPassword = propiedadesFirma.getProperty("keyPassword")
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+}
+
+buildTypes {
+    release {
+        if (hayFirma) signingConfig = signingConfigs.getByName("release")
+    }
+}
+```
+
+**4. Generar el APK:**
+
+```bash
+./gradlew assembleRelease
+```
+
+**5. Verificar la firma** con la herramienta del SDK:
+
+```bash
+$ANDROID_HOME/build-tools/37.0.0/apksigner verify --verbose --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+```
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+V2 Signer: certificate DN: CN=Saba Terreno, OU=DSY1105, O=Duoc UC, ...
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+```
+
+**Por qué v2 y v3 y no v1.** El proyecto exige Android 8 (`minSdk 26`). Desde
+Android 7 el sistema valida la firma v2, que cubre todo el archivo y no sólo
+sus entradas; v1 (JAR signing) sólo haría falta para equipos anteriores. v3
+agrega la posibilidad de rotar la clave sin publicar la app de nuevo.
+
+> **Nota de seguridad.** `keystore.properties` y el `.jks` se versionan aquí
+> porque la pauta de la evaluación pide entregar el APK firmado y la llave
+> generada. En un producto real ese archivo va en `.gitignore` y las
+> credenciales se inyectan desde el servidor de integración continua.
+
+---
+
+## 8. Planificación y trabajo en equipo
+
+- **GitHub:** historial de commits con mensajes técnicos por integrante.
+- **Trello:** tablero con las tareas distribuidas. El detalle del tablero y su
+  archivo importable están en [`docs/trello.md`](docs/trello.md).
+
+---
+
+## 9. Documentación adicional
+
+| Documento | Contenido |
+|---|---|
+| [`backend/README.md`](backend/README.md) | Los microservicios en detalle: modelo de datos, validaciones, pruebas |
+| [`docs/defensa.md`](docs/defensa.md) | Guía de la defensa individual, punto por punto |
+| [`docs/trello.md`](docs/trello.md) | Tablero de planificación y su archivo importable |
+| [`docs/evidencia-apk.md`](docs/evidencia-apk.md) | Salida completa de la verificación de firma |
+
+---
+
 ## Stack
 
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · Room · DataStore ·
-CameraX · AndroidX Biometric · Gradle 9.8.2 con AGP 9.5.0
+**App móvil:** Kotlin · Jetpack Compose (Material 3) · Navigation Compose ·
+MVVM · Room · DataStore · **Retrofit + kotlinx.serialization + OkHttp** ·
+CameraX · AndroidX Biometric · JUnit + **MockK** + Turbine + JaCoCo ·
+Gradle 9.8.2 con AGP 9.5.0
+
+**Microservicios:** Python 3.12 · **FastAPI** · **SQLAlchemy 2** · Pydantic 2 ·
+Uvicorn · SQLite (configurable a PostgreSQL/MySQL) · pytest
