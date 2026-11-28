@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cl.duoc.sabaterreno.data.local.Catalogo
+import cl.duoc.sabaterreno.data.remote.Resultado
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.CatalogoFallas
 import cl.duoc.sabaterreno.domain.model.Severidad
@@ -26,7 +27,9 @@ data class NuevoTicketUiState(
     val mostrarErrores: Boolean = false,
     val enviando: Boolean = false,
     val ticketCreado: String? = null,
-    val avisoCamara: String? = null
+    val avisoCamara: String? = null,
+    /** Mensaje cuando el microservicio rechazó el reporte o no respondió. */
+    val errorEnvio: String? = null
 ) {
     val fallasDisponibles: List<String>
         get() = Catalogo.equipo(equipoId ?: "")?.let { CatalogoFallas.para(it.tipo) }.orEmpty()
@@ -71,8 +74,11 @@ class NuevoTicketViewModel(private val repo: SabaRepository) : ViewModel() {
         if (!actual.validacion.valido) return
 
         viewModelScope.launch {
-            _estado.update { it.copy(enviando = true) }
-            val id = repo.crearTicket(
+            _estado.update { it.copy(enviando = true, errorEnvio = null) }
+            // El correlativo lo asigna el microservicio, así que crear una
+            // incidencia sí exige conexión: dos operadores sin red generarían
+            // el mismo número de ticket y el SAU los usa por teléfono.
+            val resultado = repo.crearTicket(
                 parkingId = parkingId,
                 equipoId = actual.equipoId!!,
                 falla = actual.falla!!,
@@ -81,9 +87,20 @@ class NuevoTicketViewModel(private val repo: SabaRepository) : ViewModel() {
                 fotoUri = actual.fotoRuta,
                 autor = autor
             )
-            _estado.update { it.copy(enviando = false, ticketCreado = id) }
+            _estado.update {
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(enviando = false, ticketCreado = resultado.valor)
+                    is Resultado.Fallo -> it.copy(
+                        enviando = false,
+                        errorEnvio = resultado.mensajeDeError()
+                    )
+                }
+            }
         }
     }
+
+    /** Descarta el aviso de error para que la persona pueda reintentar. */
+    fun errorMostrado() = _estado.update { it.copy(errorEnvio = null) }
 
     companion object {
         fun factory(repo: SabaRepository) = object : ViewModelProvider.Factory {

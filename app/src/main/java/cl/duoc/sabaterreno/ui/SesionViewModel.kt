@@ -23,10 +23,21 @@ data class SesionUiState(
     val usuario: Usuario? = null,
     val parking: Parking? = null,
     val parkingsDisponibles: List<Parking> = emptyList(),
+    /**
+     * Dotación de equipos. La define operaciones en el microservicio, así que
+     * sumar un cajero a la red no obliga a publicar una versión nueva de la
+     * app. Si el servicio no responde se usa la copia local.
+     */
+    val equipos: List<Equipo> = emptyList(),
     /** Mientras se intenta restaurar la sesión no se muestra el login. */
     val restaurando: Boolean = true
 ) {
     val capacidades: Capacidades? get() = usuario?.let { Permisos.de(it.rol) }
+
+    /** Equipos que el rol de la persona tiene permiso de ver. */
+    val equiposVisibles: List<Equipo>
+        get() = usuario?.let { Permisos.equiposVisibles(it.rol, equipos) } ?: emptyList()
+
     fun equiposVisibles(todos: List<Equipo>): List<Equipo> =
         usuario?.let { Permisos.equiposVisibles(it.rol, todos) } ?: emptyList()
 }
@@ -46,6 +57,18 @@ class SesionViewModel(
         viewModelScope.launch {
             repo.sembrarSiHaceFalta()
             restaurar()
+        }
+        // Catálogo y red de parkings desde el microservicio de operaciones.
+        // Van en su propia corrutina para no retrasar el login si el servicio
+        // tarda en responder.
+        viewModelScope.launch {
+            _estado.update { it.copy(equipos = repo.catalogoEquipos()) }
+        }
+        // Primera bajada de datos del sistema, para que el selector de
+        // parkings ya muestre el semáforo de cada uno.
+        viewModelScope.launch {
+            repo.sincronizarParkings()
+            repo.sincronizarTickets()
         }
     }
 

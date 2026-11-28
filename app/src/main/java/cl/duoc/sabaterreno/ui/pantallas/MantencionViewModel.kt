@@ -3,8 +3,9 @@ package cl.duoc.sabaterreno.ui.pantallas
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import cl.duoc.sabaterreno.data.local.Catalogo
+import cl.duoc.sabaterreno.data.remote.Resultado
 import cl.duoc.sabaterreno.data.repo.SabaRepository
+import cl.duoc.sabaterreno.domain.model.ItemPauta
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
 import cl.duoc.sabaterreno.domain.rules.Semana
@@ -21,13 +22,18 @@ import kotlinx.coroutines.launch
 data class MantencionUiState(
     val semana: Semana = SemanaOperacional.actual(),
     val historial: List<Mantencion> = emptyList(),
+    /** La pauta la define operaciones en el microservicio, no la app. */
+    val items: List<ItemPauta> = emptyList(),
     val respuestas: Map<String, RespuestaPauta> = emptyMap(),
     val observacion: String = "",
     val firmada: Boolean = false,
     val validacion: ResultadoValidacion = ResultadoValidacion.OK,
     val mostrarErrores: Boolean = false,
     val avisoFirma: String? = null,
-    val puedeRegistrar: Boolean = true
+    val puedeRegistrar: Boolean = true,
+    val guardando: Boolean = false,
+    /** Mensaje cuando el microservicio no pudo recibir la pauta. */
+    val error: String? = null
 ) {
     /** La pauta de esta semana, si ya se registró. */
     val cumplidaEstaSemana: Mantencion?
@@ -51,16 +57,23 @@ class MantencionViewModel(
     val estado: StateFlow<MantencionUiState> = _estado.asStateFlow()
 
     init {
+        // La pauta y el historial vienen del microservicio de operaciones; la
+        // pantalla observa la caché, que se refresca en cuanto él responde.
+        viewModelScope.launch {
+            val items = repo.catalogoPauta()
+            _estado.update { it.copy(items = items).revalidado() }
+        }
         viewModelScope.launch {
             repo.mantenciones(parkingId).collect { lista ->
                 _estado.update { it.copy(historial = lista) }
             }
         }
+        viewModelScope.launch { repo.sincronizarMantenciones(parkingId) }
     }
 
     private fun MantencionUiState.revalidado() = copy(
         validacion = PautaValidator.validar(
-            totalItems = Catalogo.itemsPauta.size,
+            totalItems = items.size,
             respuestas = respuestas,
             observacion = observacion,
             firmada = firmada
@@ -92,7 +105,8 @@ class MantencionViewModel(
         if (actual.cumplidaEstaSemana != null) return
 
         viewModelScope.launch {
-            repo.guardarMantencion(
+            _estado.update { it.copy(guardando = true, error = null) }
+            val resultado = repo.guardarMantencion(
                 parkingId = parkingId,
                 semana = actual.semana.clave,
                 etiquetaSemana = actual.semana.etiqueta,
@@ -102,18 +116,28 @@ class MantencionViewModel(
                 fotoUri = null,
                 firmadaConBiometria = true
             )
-            // El historial llega solo por el Flow; aquí sólo se limpia el borrador.
             _estado.update {
-                it.copy(
-                    respuestas = emptyMap(),
-                    observacion = "",
-                    firmada = false,
-                    mostrarErrores = false,
-                    validacion = ResultadoValidacion.OK
-                )
+                when (resultado) {
+                    // El historial llega solo por el Flow de la caché; aquí
+                    // sólo se limpia el borrador del formulario.
+                    is Resultado.Exito -> it.copy(
+                        guardando = false,
+                        respuestas = emptyMap(),
+                        observacion = "",
+                        firmada = false,
+                        mostrarErrores = false,
+                        validacion = ResultadoValidacion.OK
+                    )
+                    is Resultado.Fallo -> it.copy(
+                        guardando = false,
+                        error = resultado.mensajeDeError()
+                    )
+                }
             }
         }
     }
+
+    fun errorMostrado() = _estado.update { it.copy(error = null) }
 
     companion object {
         fun factory(repo: SabaRepository, parkingId: String, puedeRegistrar: Boolean) =

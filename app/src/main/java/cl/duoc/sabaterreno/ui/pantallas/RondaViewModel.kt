@@ -3,6 +3,7 @@ package cl.duoc.sabaterreno.ui.pantallas
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cl.duoc.sabaterreno.data.remote.Resultado
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.Equipo
 import cl.duoc.sabaterreno.domain.model.ResultadoRonda
@@ -19,7 +20,9 @@ data class RondaUiState(
     /** Orden en que se respondió, para poder deshacer el último. */
     val historial: List<String> = emptyList(),
     val guardando: Boolean = false,
-    val guardada: Boolean = false
+    val guardada: Boolean = false,
+    /** Mensaje cuando el microservicio no pudo recibir la ronda. */
+    val errorGuardado: String? = null
 ) {
     val total: Int get() = equipos.size
     val terminada: Boolean get() = total > 0 && indice >= total
@@ -69,11 +72,21 @@ class RondaViewModel(
         val actual = _estado.value
         if (!actual.terminada || actual.guardando || actual.guardada) return
         viewModelScope.launch {
-            _estado.update { it.copy(guardando = true) }
-            repo.guardarRonda(parkingId, autor, actual.resultados)
-            _estado.update { it.copy(guardando = false, guardada = true) }
+            _estado.update { it.copy(guardando = true, errorGuardado = null) }
+            val resultado = repo.guardarRonda(parkingId, autor, actual.resultados)
+            _estado.update {
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(guardando = false, guardada = true)
+                    is Resultado.Fallo -> it.copy(
+                        guardando = false,
+                        errorGuardado = resultado.mensajeDeError()
+                    )
+                }
+            }
         }
     }
+
+    fun errorMostrado() = _estado.update { it.copy(errorGuardado = null) }
 
     companion object {
         fun factory(repo: SabaRepository, equipos: List<Equipo>) = object : ViewModelProvider.Factory {

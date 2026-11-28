@@ -3,6 +3,7 @@ package cl.duoc.sabaterreno.ui.pantallas
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cl.duoc.sabaterreno.data.remote.Resultado
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.Ticket
 import cl.duoc.sabaterreno.domain.validation.Campo
@@ -24,7 +25,13 @@ data class TicketUiState(
     val mostrarErrores: Boolean = false,
     val escribiendoNota: Boolean = false,
     val nota: String = "",
-    val aviso: String? = null
+    val aviso: String? = null,
+    /** Mensaje cuando el microservicio rechazó la operación o no respondió. */
+    val error: String? = null,
+    /** La caja de confirmación de borrado sólo aparece cuando se pide. */
+    val confirmandoBorrado: Boolean = false,
+    val eliminado: Boolean = false,
+    val trabajando: Boolean = false
 ) {
     fun errorDe(campo: Campo): String? =
         if (mostrarErrores) validacionCierre.mensajeDe(campo) else null
@@ -44,19 +51,40 @@ class TicketViewModel(
     val estado: StateFlow<TicketUiState> = _estado.asStateFlow()
 
     init {
+        // Se observa la caché, que es lo que la pantalla dibuja...
         viewModelScope.launch {
             repo.ticketConHistorial(ticketId).collect { t ->
                 _estado.update { it.copy(ticket = t, cargando = false) }
             }
         }
+        // ...y en paralelo se pide al servicio la versión al día, por si otra
+        // persona movió la incidencia desde el SAU mientras no había señal.
+        viewModelScope.launch { repo.sincronizarTicket(ticketId) }
     }
 
-    fun registrarIntervencion(autor: String) {
+    /**
+     * Ejecuta una operación contra el microservicio y traduce su resultado a
+     * un aviso o a un error. El estado del ticket no se toca a mano: llega por
+     * el Flow de la caché, que el repositorio acaba de refrescar.
+     */
+    private fun operar(avisoExito: String, bloque: suspend () -> Resultado<Unit>) {
         viewModelScope.launch {
-            repo.registrarIntervencion(ticketId, autor)
-            _estado.update { it.copy(aviso = "Intervención registrada.") }
+            _estado.update { it.copy(trabajando = true, error = null) }
+            val resultado = bloque()
+            _estado.update {
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(trabajando = false, aviso = avisoExito)
+                    is Resultado.Fallo -> it.copy(
+                        trabajando = false,
+                        error = resultado.mensajeDeError()
+                    )
+                }
+            }
         }
     }
+
+    fun registrarIntervencion(autor: String) =
+        operar("Intervención registrada.") { repo.registrarIntervencion(ticketId, autor) }
 
     fun abrirCierre() = _estado.update { it.copy(cerrando = true, resolucion = "", mostrarErrores = false) }
 
@@ -75,9 +103,22 @@ class TicketViewModel(
         if (!validacion.valido) return
 
         viewModelScope.launch {
-            repo.cerrarTicket(ticketId, actual.resolucion.trim(), autor)
+            _estado.update { it.copy(trabajando = true, error = null) }
+            val resultado = repo.cerrarTicket(ticketId, actual.resolucion.trim(), autor)
             _estado.update {
-                it.copy(cerrando = false, resolucion = "", mostrarErrores = false, aviso = "Incidencia cerrada.")
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(
+                        trabajando = false,
+                        cerrando = false,
+                        resolucion = "",
+                        mostrarErrores = false,
+                        aviso = "Incidencia cerrada."
+                    )
+                    is Resultado.Fallo -> it.copy(
+                        trabajando = false,
+                        error = resultado.mensajeDeError()
+                    )
+                }
             }
         }
     }
@@ -90,12 +131,55 @@ class TicketViewModel(
         val texto = _estado.value.nota.trim()
         if (texto.isEmpty()) return
         viewModelScope.launch {
-            repo.agregarNota(ticketId, texto, autor)
-            _estado.update { it.copy(escribiendoNota = false, nota = "", aviso = "Nota agregada.") }
+            _estado.update { it.copy(trabajando = true, error = null) }
+            val resultado = repo.agregarNota(ticketId, texto, autor)
+            _estado.update {
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(
+                        trabajando = false,
+                        escribiendoNota = false,
+                        nota = "",
+                        aviso = "Nota agregada."
+                    )
+                    is Resultado.Fallo -> it.copy(
+                        trabajando = false,
+                        error = resultado.mensajeDeError()
+                    )
+                }
+            }
+        }
+    }
+
+    /* ------------------------- Eliminar la incidencia ----------------------- */
+
+    fun pedirBorrado() = _estado.update { it.copy(confirmandoBorrado = true) }
+
+    fun cancelarBorrado() = _estado.update { it.copy(confirmandoBorrado = false) }
+
+    /**
+     * Elimina la incidencia en el microservicio y, sólo si éste la aceptó, la
+     * saca de la caché. Es la D del CRUD y queda detrás de una confirmación
+     * porque se lleva el historial completo del ticket.
+     */
+    fun confirmarBorrado() {
+        viewModelScope.launch {
+            _estado.update { it.copy(trabajando = true, error = null, confirmandoBorrado = false) }
+            val resultado = repo.eliminarTicket(ticketId)
+            _estado.update {
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(trabajando = false, eliminado = true)
+                    is Resultado.Fallo -> it.copy(
+                        trabajando = false,
+                        error = resultado.mensajeDeError()
+                    )
+                }
+            }
         }
     }
 
     fun avisoMostrado() = _estado.update { it.copy(aviso = null) }
+
+    fun errorMostrado() = _estado.update { it.copy(error = null) }
 
     companion object {
         fun factory(repo: SabaRepository, ticketId: String) = object : ViewModelProvider.Factory {
