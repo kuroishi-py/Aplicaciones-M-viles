@@ -9,3 +9,10 @@
 .cxx
 local.properties
 /app/build/
+
+# Entorno y bases de datos de los microservicios
+backend/.venv/
+backend/**/__pycache__/
+backend/**/*.db
+backend/registros/
+backend/**/.pytest_cache/
