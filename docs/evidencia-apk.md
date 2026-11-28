@@ -9,7 +9,7 @@ reproducirla basta con ejecutar los comandos que encabezan cada bloque.
 -rw-rw-r-- 17M    app/build/outputs/apk/release/app-release.apk
 -rw-rw-r-- 2,3K   app/keystore/saba-terreno.jks
 -rw-rw-r-- 432    keystore.properties
--rw-rw-r-- 17M    ../SabaTerreno.apk
+-rw-rw-r-- 17M    entrega/SabaTerreno.apk
 ```
 
 ## 2. Contenido del almacén de claves

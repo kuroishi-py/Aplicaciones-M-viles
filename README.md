@@ -373,7 +373,7 @@ corrutinas no avanzan solas, se puede comprobar el estado intermedio
 
 | Archivo | Ruta |
 |---|---|
-| APK firmado | [`../SabaTerreno.apk`](../SabaTerreno.apk) y `app/build/outputs/apk/release/app-release.apk` |
+| APK firmado | [`entrega/SabaTerreno.apk`](entrega/SabaTerreno.apk) |
 | Almacén de claves | [`app/keystore/saba-terreno.jks`](app/keystore/saba-terreno.jks) |
 | Credenciales de firma | [`keystore.properties`](keystore.properties) |
 | Evidencia de la verificación | [`docs/evidencia-apk.md`](docs/evidencia-apk.md) |
