@@ -1,0 +1,8 @@
+# Dependencias de los microservicios Saba Terreno (ambos servicios comparten stack).
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.9
+pydantic==2.14.4
+# Sólo para desarrollo y pruebas del backend
+httpx==0.29.0
+pytest==9.2.0
