@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +27,19 @@ interface ParkingDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(parkings: List<ParkingEntity>)
+
+    @Query("DELETE FROM parkings")
+    suspend fun borrarTodos()
+
+    /**
+     * Deja la caché igual a lo que entregó el microservicio. Va en una
+     * transacción para que la pantalla nunca vea la tabla a medio llenar.
+     */
+    @Transaction
+    suspend fun reemplazar(parkings: List<ParkingEntity>) {
+        borrarTodos()
+        insertar(parkings)
+    }
 }
 
 @Dao
@@ -56,6 +70,41 @@ interface TicketDao {
 
     @Query("SELECT MAX(CAST(SUBSTR(id, 10) AS INTEGER)) FROM tickets")
     suspend fun ultimoCorrelativo(): Int?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarTodos(tickets: List<TicketEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarEventos(eventos: List<EventoEntity>)
+
+    @Query("DELETE FROM tickets WHERE id = :id")
+    suspend fun borrarPorId(id: String)
+
+    @Query("DELETE FROM tickets")
+    suspend fun borrarTodos()
+
+    @Query("DELETE FROM eventos WHERE ticketId = :ticketId")
+    suspend fun borrarEventosDe(ticketId: String)
+
+    /**
+     * Reemplaza la caché completa de incidencias con lo que respondió el
+     * microservicio. Los tickets se insertan antes que los eventos porque la
+     * clave foránea de `eventos` exige que el ticket exista.
+     */
+    @Transaction
+    suspend fun reemplazar(tickets: List<TicketEntity>, eventos: List<EventoEntity>) {
+        borrarTodos()
+        insertarTodos(tickets)
+        insertarEventos(eventos)
+    }
+
+    /** Guarda un ticket y su historial tal como los devolvió el servicio. */
+    @Transaction
+    suspend fun guardarConEventos(ticket: TicketEntity, eventos: List<EventoEntity>) {
+        insertar(ticket)
+        borrarEventosDe(ticket.id)
+        insertarEventos(eventos)
+    }
 }
 
 @Dao
@@ -65,6 +114,21 @@ interface MantencionDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(mantencion: MantencionEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarTodas(mantenciones: List<MantencionEntity>)
+
+    @Query("DELETE FROM mantenciones WHERE parkingId = :parkingId")
+    suspend fun borrarDe(parkingId: String)
+
+    @Query("DELETE FROM mantenciones WHERE id = :id")
+    suspend fun borrarPorId(id: Long)
+
+    @Transaction
+    suspend fun reemplazarDe(parkingId: String, mantenciones: List<MantencionEntity>) {
+        borrarDe(parkingId)
+        insertarTodas(mantenciones)
+    }
 }
 
 @Dao
@@ -77,4 +141,19 @@ interface RondaDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(ronda: RondaEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarTodas(rondas: List<RondaEntity>)
+
+    @Query("DELETE FROM rondas WHERE parkingId = :parkingId")
+    suspend fun borrarDe(parkingId: String)
+
+    @Query("DELETE FROM rondas WHERE id = :id")
+    suspend fun borrarPorId(id: Long)
+
+    @Transaction
+    suspend fun reemplazarDe(parkingId: String, rondas: List<RondaEntity>) {
+        borrarDe(parkingId)
+        insertarTodas(rondas)
+    }
 }
