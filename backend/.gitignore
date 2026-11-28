@@ -4,3 +4,6 @@ __pycache__/
 *.db
 registros/
 .pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
