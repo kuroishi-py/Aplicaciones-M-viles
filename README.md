@@ -5,13 +5,18 @@ operacional en una red de estacionamientos, con **microservicios propios** y
 consumo de una **API externa**.
 
 **Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles
-**Evaluación:** Parcial 4 — Encargo (entrega en parejas) y Parcial 5 — Defensa
+**Evaluación:** Parcial 4 — Encargo (entrega grupal) y Parcial 5 — Defensa
 **Equipo:** _(completar número de equipo)_
 
-| Integrante | RUT | Rol en el equipo |
+| Integrante | RUT | Área de trabajo |
 |---|---|---|
-| _(completar nombre y apellido)_ | | |
-| _(completar nombre y apellido)_ | | |
+| Vicente Gutierrez | | Microservicio de incidencias |
+| Luciano Maldonado | | Microservicio de operaciones |
+| Stefano Montoya | | Capa de red de la app y API externa |
+| Ivan Pavon | | Repositorio, ViewModel y pruebas |
+
+El detalle de quién tomó cada tarea está en
+[`docs/trello.md`](docs/trello.md).
 
 ---
 
