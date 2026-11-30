@@ -216,7 +216,7 @@ login contra el servidor lo dejaría afuera justo cuando más necesita reportar.
 
 ```bash
 ./gradlew test              # 269 pruebas de la app
-./gradlew jacocoInforme     # cobertura: 89,6 % instrucciones, 92,7 % líneas
+./gradlew jacocoInforme     # cobertura: 84 % instrucciones, 89,6 % líneas
 cd backend && ./pruebas.sh  # 57 pruebas de los microservicios
 ```
 

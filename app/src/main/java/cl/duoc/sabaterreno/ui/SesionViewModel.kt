@@ -3,6 +3,7 @@ package cl.duoc.sabaterreno.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.data.local.SesionStore
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.Equipo
@@ -47,7 +48,10 @@ class SesionViewModel(
     private val store: SesionStore
 ) : ViewModel() {
 
-    private val _estado = MutableStateFlow(SesionUiState())
+    // Se parte con la dotación local para que la ronda y el reporte nunca se
+    // abran sin equipos mientras el microservicio responde; cuando llega el
+    // catálogo del servidor lo reemplaza.
+    private val _estado = MutableStateFlow(SesionUiState(equipos = Catalogo.equipos))
     val estado: StateFlow<SesionUiState> = _estado.asStateFlow()
 
     /** Observador de los parkings del usuario activo; se cancela al cambiar de usuario. */
@@ -127,7 +131,10 @@ class SesionViewModel(
     fun cerrarSesion() {
         observador?.cancel()
         observador = null
-        _estado.value = SesionUiState(restaurando = false)
+        // La dotación de equipos no es de la persona sino del sistema: se conserva.
+        // Antes se perdía al cerrar sesión y, como el catálogo solo se pide al
+        // abrir la app, el siguiente usuario veía la ronda y el reporte sin equipos.
+        _estado.value = SesionUiState(restaurando = false, equipos = _estado.value.equipos)
         viewModelScope.launch { store.olvidar() }
     }
 

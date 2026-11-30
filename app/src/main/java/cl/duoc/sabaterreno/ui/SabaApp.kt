@@ -498,7 +498,12 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
                 ) {
                     val p = parking ?: return@composable
                     val rondaVm: RondaViewModel =
-                        viewModel(factory = RondaViewModel.factory(repo, equipos))
+                        viewModel(
+                            factory = RondaViewModel.factory(repo, equipos),
+                            // La ronda copia la lista al crearse: si la dotación cambia
+                            // (por ejemplo, llega la del servidor) debe armarse de nuevo.
+                            key = "ronda-${usuario.rut}-${equipos.size}"
+                        )
                     RondaScreen(
                         vm = rondaVm,
                         parkingId = p.id,

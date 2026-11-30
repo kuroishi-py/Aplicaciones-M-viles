@@ -202,6 +202,33 @@ class SesionViewModelTest {
     }
 
     @Test
+    fun `cerrar sesion conserva la dotacion de equipos para el siguiente usuario`() = runTest {
+        val vm = crearVm()
+        advanceUntilIdle()
+        vm.iniciarSesion(operadora)
+        advanceUntilIdle()
+
+        vm.cerrarSesion()
+        advanceUntilIdle()
+        vm.iniciarSesion(operadora)
+        advanceUntilIdle()
+
+        assertEquals(Catalogo.equipos, vm.estado.value.equipos)
+        assertEquals(Catalogo.equipos.size, vm.estado.value.equiposVisibles.size)
+    }
+
+    @Test
+    fun `antes de que responda el servicio ya hay equipos locales`() = runTest {
+        // El catálogo del servidor tarda: se simula con una respuesta que nunca llega.
+        coEvery { repo.catalogoEquipos() } coAnswers { kotlinx.coroutines.awaitCancellation() }
+
+        val vm = crearVm()
+        vm.iniciarSesion(operadora)
+
+        assertEquals(Catalogo.equipos.size, vm.estado.value.equiposVisibles.size)
+    }
+
+    @Test
     fun `un proveedor externo no ve los cajeros porque manejan dinero`() = runTest {
         val vm = crearVm()
         advanceUntilIdle()
