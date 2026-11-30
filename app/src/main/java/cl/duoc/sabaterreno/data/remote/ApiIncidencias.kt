@@ -47,6 +47,25 @@ interface ApiIncidencias {
         @Body cuerpo: AutorDto
     ): TicketDto
 
+    /** Intervención con diagnóstico y acción (la que registra el proveedor). */
+    @PATCH("api/v1/tickets/{id}/intervencion")
+    suspend fun registrarIntervencionDetallada(
+        @Path("id") id: String,
+        @Body cuerpo: IntervencionDto
+    ): TicketDto
+
+    @PATCH("api/v1/tickets/{id}/asignacion")
+    suspend fun asignarTicket(
+        @Path("id") id: String,
+        @Body cuerpo: AsignacionDto
+    ): TicketDto
+
+    @PATCH("api/v1/tickets/{id}/escalamiento")
+    suspend fun escalarTicket(
+        @Path("id") id: String,
+        @Body cuerpo: EscalamientoDto
+    ): TicketDto
+
     @PATCH("api/v1/tickets/{id}/cierre")
     suspend fun cerrarTicket(
         @Path("id") id: String,
@@ -104,7 +123,8 @@ data class TicketDto(
     val creado: String,
     val cerrado: String? = null,
     @SerialName("foto_uri") val fotoUri: String? = null,
-    val eventos: List<EventoDto> = emptyList()
+    val eventos: List<EventoDto> = emptyList(),
+    @SerialName("asignado_a") val asignadoA: String? = null
 )
 
 @Serializable
@@ -128,6 +148,23 @@ data class TicketActualizarDto(
 
 @Serializable
 data class AutorDto(val autor: String)
+
+@Serializable
+data class IntervencionDto(
+    val autor: String,
+    val diagnostico: String? = null,
+    val accion: String? = null,
+    @SerialName("requiere_visita") val requiereVisita: Boolean = false
+)
+
+@Serializable
+data class AsignacionDto(
+    @SerialName("asignado_a") val asignadoA: String,
+    val autor: String
+)
+
+@Serializable
+data class EscalamientoDto(val autor: String, val motivo: String = "")
 
 @Serializable
 data class CierreDto(val resolucion: String, val autor: String)

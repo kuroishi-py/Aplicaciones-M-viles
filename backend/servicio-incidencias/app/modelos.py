@@ -35,6 +35,8 @@ class Ticket(Base):
     creado: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, nullable=False)
     cerrado: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     foto_uri: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Quién debe atenderla (proveedor o equipo de IT). Lo asigna supervisión.
+    asignado_a: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     eventos: Mapped[list["Evento"]] = relationship(
         back_populates="ticket",

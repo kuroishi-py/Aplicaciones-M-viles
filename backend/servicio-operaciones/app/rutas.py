@@ -174,3 +174,61 @@ def eliminar_mantencion(mantencion_id: int, sesion: Session = Depends(obtener_se
 )
 def cumplimiento(parking_id: str, sesion: Session = Depends(obtener_sesion)):
     return repositorio.cumplimiento(sesion, parking_id, semana_iso())
+
+
+# --------------------------------------------------------------------------- #
+# Agenda: mantención programada y eventos
+# --------------------------------------------------------------------------- #
+
+@router.get(
+    "/agenda",
+    response_model=list[esquemas.AgendaSalida],
+    summary="Mantenciones programadas y eventos",
+)
+def listar_agenda(
+    parking_id: str | None = Query(default=None, description="Filtra por parking"),
+    desde: datetime | None = Query(default=None, description="Omite lo anterior a esta fecha"),
+    sesion: Session = Depends(obtener_sesion),
+):
+    return repositorio.listar_agenda(sesion, parking_id=parking_id, desde=desde)
+
+
+@router.post(
+    "/agenda",
+    response_model=esquemas.AgendaSalida,
+    status_code=status.HTTP_201_CREATED,
+    summary="Programa una mantención o un evento",
+)
+def crear_agenda(datos: esquemas.AgendaCrear, sesion: Session = Depends(obtener_sesion)):
+    try:
+        return repositorio.crear_agenda(sesion, datos)
+    except repositorio.NoEncontrado:
+        raise _no_encontrado(f"el parking {datos.parking_id}")
+
+
+@router.put(
+    "/agenda/{agenda_id}",
+    response_model=esquemas.AgendaSalida,
+    summary="Marca como hecha o tilda la preparación previa",
+)
+def actualizar_agenda(
+    agenda_id: int,
+    datos: esquemas.AgendaActualizar,
+    sesion: Session = Depends(obtener_sesion),
+):
+    try:
+        return repositorio.actualizar_agenda(sesion, agenda_id, datos)
+    except repositorio.NoEncontrado:
+        raise _no_encontrado(f"la entrada de agenda {agenda_id}")
+
+
+@router.delete(
+    "/agenda/{agenda_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Quita una entrada de la agenda",
+)
+def eliminar_agenda(agenda_id: int, sesion: Session = Depends(obtener_sesion)):
+    try:
+        repositorio.eliminar_agenda(sesion, agenda_id)
+    except repositorio.NoEncontrado:
+        raise _no_encontrado(f"la entrada de agenda {agenda_id}")

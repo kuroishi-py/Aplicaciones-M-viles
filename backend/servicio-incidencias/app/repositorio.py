@@ -154,12 +154,53 @@ def actualizar_ticket(sesion: Session, ticket_id: str, datos: esquemas.TicketAct
     return ticket
 
 
-def registrar_intervencion(sesion: Session, ticket_id: str, autor: str) -> Ticket:
+def registrar_intervencion(
+    sesion: Session,
+    ticket_id: str,
+    autor: str,
+    diagnostico: str | None = None,
+    accion: str | None = None,
+    requiere_visita: bool = False,
+) -> Ticket:
     ticket = obtener_ticket(sesion, ticket_id)
     if ticket.estado == "CERRADO":
         raise TicketYaCerrado(ticket_id)
     ticket.estado = "EN_INTERVENCION"
-    registrar_evento(sesion, ticket.id, autor, "Intervención registrada en el sitio.")
+
+    detalle = "Intervención registrada en el sitio."
+    if diagnostico and diagnostico.strip():
+        detalle += f" Diagnóstico: {diagnostico.strip()}."
+    if accion and accion.strip():
+        detalle += f" Acción: {accion.strip()}."
+    if requiere_visita:
+        detalle += " Requiere nueva visita."
+    registrar_evento(sesion, ticket.id, autor, detalle)
+    sesion.commit()
+    sesion.refresh(ticket)
+    return ticket
+
+
+def asignar_ticket(sesion: Session, ticket_id: str, asignado_a: str, autor: str) -> Ticket:
+    """Supervisión indica quién debe atender la incidencia."""
+    ticket = obtener_ticket(sesion, ticket_id)
+    if ticket.estado == "CERRADO":
+        raise TicketYaCerrado(ticket_id)
+    ticket.asignado_a = asignado_a.strip()
+    registrar_evento(sesion, ticket.id, autor, f"Asignada a {ticket.asignado_a}.")
+    sesion.commit()
+    sesion.refresh(ticket)
+    return ticket
+
+
+def escalar_ticket(sesion: Session, ticket_id: str, autor: str, motivo: str = "") -> Ticket:
+    """Deja constancia de que supervisión escaló la incidencia por encima del SAU."""
+    ticket = obtener_ticket(sesion, ticket_id)
+    if ticket.estado == "CERRADO":
+        raise TicketYaCerrado(ticket_id)
+    detalle = "Escalada por supervisión."
+    if motivo.strip():
+        detalle += f" Motivo: {motivo.strip()}."
+    registrar_evento(sesion, ticket.id, autor, detalle)
     sesion.commit()
     sesion.refresh(ticket)
     return ticket

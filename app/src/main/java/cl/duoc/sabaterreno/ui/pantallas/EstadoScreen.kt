@@ -42,7 +42,9 @@ import cl.duoc.sabaterreno.domain.model.Equipo
 import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.model.Ticket
+import cl.duoc.sabaterreno.domain.model.TipoAgenda
 import cl.duoc.sabaterreno.domain.rules.Clima
+import cl.duoc.sabaterreno.domain.rules.Ocurrencia
 import cl.duoc.sabaterreno.domain.rules.Semaforo
 import cl.duoc.sabaterreno.ui.componentes.Pastilla
 import cl.duoc.sabaterreno.ui.componentes.PuntoEstado
@@ -61,7 +63,10 @@ fun EstadoScreen(
     alRefrescar: () -> Unit,
     alReportar: () -> Unit,
     alIniciarRonda: () -> Unit,
-    alAbrirEquipo: (Equipo) -> Unit
+    alAbrirEquipo: (Equipo) -> Unit,
+    /** Mantenciones y eventos de hoy; vacío si no hay o aún no cargó. */
+    agendaHoy: List<Ocurrencia> = emptyList(),
+    alAbrirAgenda: () -> Unit = {}
 ) {
     val estado = Semaforo.estadoParking(tickets, parkingId, equiposVisibles)
     val mensaje = when (estado) {
@@ -142,6 +147,38 @@ fun EstadoScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                }
+            }
+        }
+
+        // Lo que hay que hacer hoy: mantenciones programadas y eventos.
+        if (agendaHoy.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EtiquetaSeccion("Hoy en agenda")
+                    agendaHoy.take(3).forEach { o ->
+                        Card(Modifier.fillMaxWidth().clickable(onClick = alAbrirAgenda)) {
+                            Row(
+                                Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "${horaCorta(o.inicio)} · ${o.entrada.titulo}",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        if (o.entrada.tipo == TipoAgenda.EVENTO) "Evento · ${o.entrada.impacto.ifBlank { "prepara el turno" }}"
+                                        else "Mantención programada · ${o.entrada.duracionMin} min",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (o.completada) Pastilla("Hecha", colorDe(Severidad.OPERATIVO))
+                            }
+                        }
                     }
                 }
             }

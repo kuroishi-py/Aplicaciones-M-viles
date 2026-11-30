@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TicketEntity::class,
         EventoEntity::class,
         MantencionEntity::class,
-        RondaEntity::class
+        RondaEntity::class,
+        AgendaEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Convertidores::class)
@@ -28,6 +29,7 @@ abstract class SabaDatabase : RoomDatabase() {
     abstract fun tickets(): TicketDao
     abstract fun mantenciones(): MantencionDao
     abstract fun rondas(): RondaDao
+    abstract fun agenda(): AgendaDao
 
     companion object {
         /**
@@ -65,6 +67,36 @@ abstract class SabaDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * La versión 4 suma la agenda (mantenciones programadas y eventos) y
+         * la asignación de incidencias. Se migra creando la tabla y agregando
+         * la columna, sin tocar los tickets que ya están en el dispositivo.
+         */
+        private val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tickets ADD COLUMN asignadoA TEXT")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS agenda (
+                        id INTEGER PRIMARY KEY NOT NULL,
+                        parkingId TEXT NOT NULL,
+                        tipo TEXT NOT NULL,
+                        titulo TEXT NOT NULL,
+                        detalle TEXT NOT NULL,
+                        inicio INTEGER NOT NULL,
+                        duracionMin INTEGER NOT NULL,
+                        responsable TEXT NOT NULL,
+                        repeticion TEXT NOT NULL,
+                        impacto TEXT NOT NULL,
+                        completada INTEGER NOT NULL,
+                        checklist TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agenda_parkingId ON agenda (parkingId)")
+            }
+        }
+
         @Volatile private var instancia: SabaDatabase? = null
 
         fun obtener(context: Context): SabaDatabase =
@@ -73,7 +105,7 @@ abstract class SabaDatabase : RoomDatabase() {
                     context.applicationContext,
                     SabaDatabase::class.java,
                     "saba-terreno.db"
-                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                     .build()
                     .also { instancia = it }
             }

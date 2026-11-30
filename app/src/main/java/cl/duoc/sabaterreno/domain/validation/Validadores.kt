@@ -101,3 +101,20 @@ object PautaValidator {
         )
     }
 }
+
+
+/**
+ * Reglas del formulario de programación de la agenda. Igual que los demás
+ * validadores, vive en el dominio para probarse sin levantar una pantalla.
+ */
+object AgendaValidator {
+
+    const val TITULO_MINIMO = 3
+
+    fun errorTitulo(titulo: String): String? =
+        if (titulo.trim().length < TITULO_MINIMO) "Escribe al menos $TITULO_MINIMO letras."
+        else null
+
+    fun errorParking(parkingId: String?): String? =
+        if (parkingId.isNullOrBlank()) "Elige el estacionamiento." else null
+}

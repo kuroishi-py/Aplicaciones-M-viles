@@ -31,7 +31,12 @@ data class TicketUiState(
     /** La caja de confirmación de borrado sólo aparece cuando se pide. */
     val confirmandoBorrado: Boolean = false,
     val eliminado: Boolean = false,
-    val trabajando: Boolean = false
+    val trabajando: Boolean = false,
+    /** Formulario de intervención con diagnóstico (lo usa el proveedor y TI). */
+    val registrandoIntervencion: Boolean = false,
+    val diagnostico: String = "",
+    val accion: String = "",
+    val requiereVisita: Boolean = false
 ) {
     fun errorDe(campo: Campo): String? =
         if (mostrarErrores) validacionCierre.mensajeDe(campo) else null
@@ -85,6 +90,42 @@ class TicketViewModel(
 
     fun registrarIntervencion(autor: String) =
         operar("Intervención registrada.") { repo.registrarIntervencion(ticketId, autor) }
+
+    fun abrirIntervencion() = _estado.update { it.copy(registrandoIntervencion = true) }
+
+    fun cancelarIntervencion() = _estado.update {
+        it.copy(registrandoIntervencion = false, diagnostico = "", accion = "", requiereVisita = false)
+    }
+
+    fun cambiarDiagnostico(texto: String) = _estado.update { it.copy(diagnostico = texto) }
+
+    fun cambiarAccion(texto: String) = _estado.update { it.copy(accion = texto) }
+
+    fun cambiarRequiereVisita(valor: Boolean) = _estado.update { it.copy(requiereVisita = valor) }
+
+    /** Registra la intervención con lo que se encontró y lo que se hizo. */
+    fun confirmarIntervencion(autor: String) {
+        val actual = _estado.value
+        viewModelScope.launch {
+            _estado.update { it.copy(trabajando = true, error = null) }
+            val resultado = repo.registrarIntervencionDetallada(
+                ticketId, autor, actual.diagnostico, actual.accion, actual.requiereVisita
+            )
+            _estado.update {
+                when (resultado) {
+                    is Resultado.Exito -> it.copy(
+                        trabajando = false,
+                        registrandoIntervencion = false,
+                        diagnostico = "",
+                        accion = "",
+                        requiereVisita = false,
+                        aviso = "Intervención registrada."
+                    )
+                    is Resultado.Fallo -> it.copy(trabajando = false, error = resultado.mensajeDeError())
+                }
+            }
+        }
+    }
 
     fun abrirCierre() = _estado.update { it.copy(cerrando = true, resolucion = "", mostrarErrores = false) }
 

@@ -17,7 +17,7 @@ from . import esquemas
 from .base_datos import FabricaSesion, crear_tablas
 from .configuracion import NOMBRE_SERVICIO, ORIGENES_PERMITIDOS, URL_BASE_DATOS, VERSION
 from .rutas import router
-from .semilla import sembrar_si_hace_falta
+from .semilla import sembrar_agenda_si_hace_falta, sembrar_si_hace_falta
 
 
 @asynccontextmanager
@@ -25,6 +25,7 @@ async def ciclo_de_vida(_: FastAPI):
     crear_tablas()
     with FabricaSesion() as sesion:
         sembrar_si_hace_falta(sesion)
+        sembrar_agenda_si_hace_falta(sesion)
     yield
 
 

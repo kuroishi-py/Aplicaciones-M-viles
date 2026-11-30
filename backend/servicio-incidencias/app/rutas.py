@@ -92,13 +92,62 @@ def registrar_intervencion(
     sesion: Session = Depends(obtener_sesion),
 ):
     try:
-        return repositorio.registrar_intervencion(sesion, ticket_id, datos.autor)
+        return repositorio.registrar_intervencion(
+            sesion,
+            ticket_id,
+            datos.autor,
+            diagnostico=datos.diagnostico,
+            accion=datos.accion,
+            requiere_visita=datos.requiere_visita,
+        )
     except repositorio.TicketNoEncontrado:
         raise _no_encontrado(ticket_id)
     except repositorio.TicketYaCerrado:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="La incidencia ya está cerrada: no admite intervención.",
+        )
+
+
+@router.patch(
+    "/tickets/{ticket_id}/asignacion",
+    response_model=esquemas.TicketSalida,
+    summary="Asigna la incidencia a un proveedor o equipo",
+)
+def asignar_ticket(
+    ticket_id: str,
+    datos: esquemas.AsignacionEntrada,
+    sesion: Session = Depends(obtener_sesion),
+):
+    try:
+        return repositorio.asignar_ticket(sesion, ticket_id, datos.asignado_a, datos.autor)
+    except repositorio.TicketNoEncontrado:
+        raise _no_encontrado(ticket_id)
+    except repositorio.TicketYaCerrado:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La incidencia ya está cerrada: no admite asignación.",
+        )
+
+
+@router.patch(
+    "/tickets/{ticket_id}/escalamiento",
+    response_model=esquemas.TicketSalida,
+    summary="Supervisión escala la incidencia",
+)
+def escalar_ticket(
+    ticket_id: str,
+    datos: esquemas.EscalamientoEntrada,
+    sesion: Session = Depends(obtener_sesion),
+):
+    try:
+        return repositorio.escalar_ticket(sesion, ticket_id, datos.autor, datos.motivo)
+    except repositorio.TicketNoEncontrado:
+        raise _no_encontrado(ticket_id)
+    except repositorio.TicketYaCerrado:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La incidencia ya está cerrada: no admite escalamiento.",
         )
 
 

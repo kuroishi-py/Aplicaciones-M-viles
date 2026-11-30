@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -170,6 +171,11 @@ fun TicketScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                ticket.asignadoA?.let { "Asignada a $it" } ?: "Sin asignar",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         // ---- Acciones según el rol ----
@@ -204,10 +210,53 @@ fun TicketScreen(
                 }
             }
         } else {
-            if (puedeIntervenir) {
+            if (puedeIntervenir && estado.registrandoIntervencion) {
+                item {
+                    Card(Modifier.fillMaxWidth().animateContentSize()) {
+                        Column(
+                            Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("Registrar intervención", style = MaterialTheme.typography.titleMedium)
+                            OutlinedTextField(
+                                value = estado.diagnostico,
+                                onValueChange = vm::cambiarDiagnostico,
+                                label = { Text("Diagnóstico (opcional)") },
+                                minLines = 2,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = estado.accion,
+                                onValueChange = vm::cambiarAccion,
+                                label = { Text("Acción o repuesto (opcional)") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                Modifier.fillMaxWidth().clickable { vm.cambiarRequiereVisita(!estado.requiereVisita) },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = estado.requiereVisita,
+                                    onCheckedChange = vm::cambiarRequiereVisita
+                                )
+                                Text("Requiere nueva visita")
+                            }
+                            Button(
+                                onClick = { vm.confirmarIntervencion(autor) },
+                                enabled = !estado.trabajando,
+                                modifier = Modifier.fillMaxWidth().height(50.dp)
+                            ) { Text("Registrar") }
+                            TextButton(
+                                onClick = vm::cancelarIntervencion,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Cancelar") }
+                        }
+                    }
+                }
+            } else if (puedeIntervenir) {
                 item {
                     Button(
-                        onClick = { vm.registrarIntervencion(autor) },
+                        onClick = vm::abrirIntervencion,
                         modifier = Modifier.fillMaxWidth().height(50.dp)
                     ) {
                         Icon(Icons.Default.Build, contentDescription = null)

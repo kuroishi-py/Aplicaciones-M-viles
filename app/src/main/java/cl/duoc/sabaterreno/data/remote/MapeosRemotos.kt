@@ -1,11 +1,16 @@
 package cl.duoc.sabaterreno.data.remote
 
+import cl.duoc.sabaterreno.data.local.AgendaEntity
 import cl.duoc.sabaterreno.data.local.EventoEntity
 import cl.duoc.sabaterreno.data.local.MantencionEntity
 import cl.duoc.sabaterreno.data.local.ParkingEntity
 import cl.duoc.sabaterreno.data.local.RondaEntity
 import cl.duoc.sabaterreno.data.local.TicketEntity
+import cl.duoc.sabaterreno.domain.model.CodecChecklist
 import cl.duoc.sabaterreno.domain.model.Equipo
+import cl.duoc.sabaterreno.domain.model.ItemChecklist
+import cl.duoc.sabaterreno.domain.model.Repeticion
+import cl.duoc.sabaterreno.domain.model.TipoAgenda
 import cl.duoc.sabaterreno.domain.model.EstadoTicket
 import cl.duoc.sabaterreno.domain.model.ItemPauta
 import cl.duoc.sabaterreno.domain.model.RespuestaPauta
@@ -69,7 +74,8 @@ fun TicketDto.aEntidad(): TicketEntity = TicketEntity(
     observacion = observacion,
     creado = textoAMilis(creado),
     cerrado = cerrado?.let { textoAMilis(it) },
-    fotoUri = fotoUri
+    fotoUri = fotoUri,
+    asignadoA = asignadoA
 )
 
 fun EventoDto.aEntidad(): EventoEntity = EventoEntity(
@@ -79,6 +85,25 @@ fun EventoDto.aEntidad(): EventoEntity = EventoEntity(
     autor = autor,
     detalle = detalle
 )
+
+/* ---------------------------------- Agenda --------------------------------- */
+
+fun AgendaDto.aEntidad(): AgendaEntity = AgendaEntity(
+    id = id,
+    parkingId = parkingId,
+    tipo = aEnum(tipo, TipoAgenda.MANTENCION).name,
+    titulo = titulo,
+    detalle = detalle,
+    inicio = textoAMilis(inicio),
+    duracionMin = duracionMin,
+    responsable = responsable,
+    repeticion = aEnum(repeticion, Repeticion.NUNCA).name,
+    impacto = impacto,
+    completada = completada,
+    checklist = CodecChecklist.codificar(checklist.map { ItemChecklist(it.texto, it.hecho) })
+)
+
+fun ItemChecklist.aDto(): ItemChecklistDto = ItemChecklistDto(texto = texto, hecho = hecho)
 
 /* --------------------------------- Parkings -------------------------------- */
 

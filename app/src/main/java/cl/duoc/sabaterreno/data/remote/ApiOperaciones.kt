@@ -55,6 +55,22 @@ interface ApiOperaciones {
     @DELETE("api/v1/mantenciones/{id}")
     suspend fun eliminarMantencion(@Path("id") id: Long)
 
+    /** Mantenciones programadas y eventos. Sin filtro trae los de toda la red. */
+    @GET("api/v1/agenda")
+    suspend fun agenda(@Query("parking_id") parkingId: String? = null): List<AgendaDto>
+
+    @POST("api/v1/agenda")
+    suspend fun crearAgenda(@Body cuerpo: AgendaCrearDto): AgendaDto
+
+    @PUT("api/v1/agenda/{id}")
+    suspend fun actualizarAgenda(
+        @Path("id") id: Long,
+        @Body cuerpo: AgendaActualizarDto
+    ): AgendaDto
+
+    @DELETE("api/v1/agenda/{id}")
+    suspend fun eliminarAgenda(@Path("id") id: Long)
+
     @GET("api/v1/parkings/{id}/cumplimiento")
     suspend fun cumplimiento(@Path("id") parkingId: String): CumplimientoDto
 }
@@ -144,4 +160,47 @@ data class CumplimientoDto(
     @SerialName("ultima_semana") val ultimaSemana: String? = null,
     @SerialName("items_observados") val itemsObservados: Int,
     @SerialName("al_dia") val alDia: Boolean
+)
+
+/* ------------------------------- Agenda ----------------------------------- */
+
+@Serializable
+data class ItemChecklistDto(val texto: String, val hecho: Boolean = false)
+
+@Serializable
+data class AgendaDto(
+    val id: Long,
+    @SerialName("parking_id") val parkingId: String,
+    val tipo: String,
+    val titulo: String,
+    val detalle: String = "",
+    val inicio: String,
+    @SerialName("duracion_min") val duracionMin: Int = 30,
+    val responsable: String = "",
+    val repeticion: String = "NUNCA",
+    val impacto: String = "",
+    val completada: Boolean = false,
+    val checklist: List<ItemChecklistDto> = emptyList(),
+    @SerialName("creado_por") val creadoPor: String = ""
+)
+
+@Serializable
+data class AgendaCrearDto(
+    @SerialName("parking_id") val parkingId: String,
+    val tipo: String,
+    val titulo: String,
+    val detalle: String = "",
+    val inicio: String,
+    @SerialName("duracion_min") val duracionMin: Int = 30,
+    val responsable: String = "Operador de turno",
+    val repeticion: String = "NUNCA",
+    val impacto: String = "",
+    val checklist: List<ItemChecklistDto> = emptyList(),
+    @SerialName("creado_por") val creadoPor: String = ""
+)
+
+@Serializable
+data class AgendaActualizarDto(
+    val completada: Boolean? = null,
+    val checklist: List<ItemChecklistDto>? = null
 )

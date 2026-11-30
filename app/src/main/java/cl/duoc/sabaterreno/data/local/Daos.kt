@@ -112,6 +112,10 @@ interface MantencionDao {
     @Query("SELECT * FROM mantenciones WHERE parkingId = :parkingId ORDER BY instante DESC")
     fun porParking(parkingId: String): Flow<List<MantencionEntity>>
 
+    /** Todas las pautas de la red: alimenta el reporte de supervisión. */
+    @Query("SELECT * FROM mantenciones ORDER BY instante DESC")
+    fun todas(): Flow<List<MantencionEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(mantencion: MantencionEntity)
 
@@ -136,6 +140,10 @@ interface RondaDao {
     @Query("SELECT * FROM rondas WHERE parkingId = :parkingId ORDER BY instante DESC")
     fun porParking(parkingId: String): Flow<List<RondaEntity>>
 
+    /** Todas las rondas de la red: alimenta el reporte de supervisión. */
+    @Query("SELECT * FROM rondas ORDER BY instante DESC")
+    fun todas(): Flow<List<RondaEntity>>
+
     @Query("SELECT * FROM rondas WHERE parkingId = :parkingId ORDER BY instante DESC LIMIT 1")
     fun ultima(parkingId: String): Flow<RondaEntity?>
 
@@ -155,5 +163,36 @@ interface RondaDao {
     suspend fun reemplazarDe(parkingId: String, rondas: List<RondaEntity>) {
         borrarDe(parkingId)
         insertarTodas(rondas)
+    }
+}
+
+@Dao
+interface AgendaDao {
+    @Query("SELECT * FROM agenda WHERE parkingId = :parkingId ORDER BY inicio")
+    fun porParking(parkingId: String): Flow<List<AgendaEntity>>
+
+    @Query("SELECT * FROM agenda ORDER BY inicio")
+    fun todas(): Flow<List<AgendaEntity>>
+
+    @Query("SELECT * FROM agenda WHERE id = :id LIMIT 1")
+    fun porId(id: Long): Flow<AgendaEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertar(entrada: AgendaEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarTodas(entradas: List<AgendaEntity>)
+
+    @Query("DELETE FROM agenda")
+    suspend fun borrarTodas()
+
+    @Query("DELETE FROM agenda WHERE id = :id")
+    suspend fun borrarPorId(id: Long)
+
+    /** Deja la caché igual a lo que entregó el servicio, sin pasos intermedios visibles. */
+    @Transaction
+    suspend fun reemplazarTodas(entradas: List<AgendaEntity>) {
+        borrarTodas()
+        insertarTodas(entradas)
     }
 }

@@ -1,14 +1,19 @@
 package cl.duoc.sabaterreno.data.repo
 
+import cl.duoc.sabaterreno.data.local.AgendaEntity
 import cl.duoc.sabaterreno.data.local.EventoEntity
 import cl.duoc.sabaterreno.data.local.MantencionEntity
 import cl.duoc.sabaterreno.data.local.ParkingEntity
 import cl.duoc.sabaterreno.data.local.RondaEntity
 import cl.duoc.sabaterreno.data.local.TicketEntity
 import cl.duoc.sabaterreno.data.local.UsuarioEntity
+import cl.duoc.sabaterreno.domain.model.CodecChecklist
+import cl.duoc.sabaterreno.domain.model.EntradaAgenda
 import cl.duoc.sabaterreno.domain.model.EventoTicket
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
+import cl.duoc.sabaterreno.domain.model.Repeticion
+import cl.duoc.sabaterreno.domain.model.TipoAgenda
 import cl.duoc.sabaterreno.domain.model.Ronda
 import cl.duoc.sabaterreno.domain.model.Ticket
 import cl.duoc.sabaterreno.domain.model.Usuario
@@ -33,7 +38,8 @@ fun TicketEntity.aDominio(eventos: List<EventoTicket> = emptyList()) = Ticket(
     creado = creado,
     cerrado = cerrado,
     fotoUri = fotoUri,
-    eventos = eventos
+    eventos = eventos,
+    asignadoA = asignadoA
 )
 
 fun Ticket.aEntidad() = TicketEntity(
@@ -47,7 +53,8 @@ fun Ticket.aEntidad() = TicketEntity(
     observacion = observacion,
     creado = creado,
     cerrado = cerrado,
-    fotoUri = fotoUri
+    fotoUri = fotoUri,
+    asignadoA = asignadoA
 )
 
 fun MantencionEntity.aDominio() = Mantencion(
@@ -56,3 +63,19 @@ fun MantencionEntity.aDominio() = Mantencion(
 )
 
 fun RondaEntity.aDominio() = Ronda(id, parkingId, autor, instante, resultados)
+
+/** Un tipo o repetición desconocido no debe tumbar la agenda entera: se usa un valor seguro. */
+fun AgendaEntity.aDominio() = EntradaAgenda(
+    id = id,
+    parkingId = parkingId,
+    tipo = runCatching { TipoAgenda.valueOf(tipo) }.getOrDefault(TipoAgenda.MANTENCION),
+    titulo = titulo,
+    detalle = detalle,
+    inicio = inicio,
+    duracionMin = duracionMin,
+    responsable = responsable,
+    repeticion = runCatching { Repeticion.valueOf(repeticion) }.getOrDefault(Repeticion.NUNCA),
+    impacto = impacto,
+    completada = completada,
+    checklist = CodecChecklist.decodificar(checklist)
+)

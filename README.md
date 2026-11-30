@@ -10,13 +10,11 @@ consumo de una **API externa**.
 
 | Integrante | RUT | Área de trabajo |
 |---|---|---|
-| Vicente Gutierrez | | Microservicio de incidencias |
-| Luciano Maldonado | | Microservicio de operaciones |
-| Stefano Montoya | | Capa de red de la app y API externa |
-| Ivan Pavon | | Repositorio, ViewModel y pruebas |
+| Vicente Gutierrez |21.149.601-0 | Microservicio de incidencias |
+| Luciano Maldonado |21.082.636-K | Microservicio de operaciones |
+| Stefano Montoya |22.022.199-7 | Capa de red de la app y API externa |
+| Ivan Pavon |21.078.269-9 | Repositorio, ViewModel y pruebas |
 
-El detalle de quién tomó cada tarea está en
-[`docs/trello.md`](docs/trello.md).
 
 ---
 
@@ -132,6 +130,22 @@ dotación de equipos y la pauta semanal, que define operaciones).
   historial, actualizar severidad u observación, registrar intervención,
   cerrar con una resolución validada y **eliminar** (con confirmación, porque
   se lleva el historial completo).
+- **Vista del operador de campo primero**: al entrar se ve su turno —semáforo
+  del parking, ronda preventiva con progreso, agenda del día y el botón de
+  reportar— y no la pantalla de un cliente que viene a estacionar.
+- **Agenda de mantención programada y eventos**: semana con marcas por día,
+  repetición (diaria, semanal, mensual), mantenciones que se marcan como
+  hechas y **eventos de alta afluencia con preparación previa** (checklist
+  que el operador tilda antes de que parta el partido o el concierto).
+- **Supervisión** (antes «Gerencia»): panel de toda la red con el semáforo de
+  cada parking, **alertas con plazo de atención (SLA)** donde puede **asignar**
+  la incidencia a un proveedor o a TI y **escalarla**, **programar**
+  mantenciones y eventos, y **reportes** de cumplimiento de rondas,
+  mantenciones al día, tiempo medio de resolución y fallas más frecuentes.
+- **Proveedor externo**: pantalla «Mis servicios» con el estado y el SLA de los
+  equipos de su contrato y su lista de atención pendiente; al intervenir
+  registra **diagnóstico, acción o repuesto y si requiere nueva visita**.
+- **Navegación según el rol**: cada perfil ve solo las pestañas de su trabajo.
 - **Guías de contingencia** con pasos y criterio de escalamiento al SAU.
 - **Ronda de turno** con tarjetas deslizables: se recorre equipo por equipo
   marcando conforme u observado, con deshacer, y el recorrido completo se
@@ -158,6 +172,13 @@ dotación de equipos y la pauta semanal, que define operaciones).
 - Borrado en cascada: al eliminar un ticket se eliminan sus eventos.
 - Indicadores calculados en el servidor: semáforo por parking y cumplimiento
   de la pauta semanal.
+- **Agenda** (operaciones): mantenciones programadas y eventos con repetición,
+  responsable, impacto esperado y preparación previa; se siembra con datos de
+  ejemplo relativos a la fecha actual.
+- **Asignación y escalamiento** (incidencias): quedan en el historial del
+  ticket con quién y cuándo; no se asigna ni se escala una incidencia cerrada
+  (`409`). Una base ya existente recibe la columna `asignado_a` sin perder
+  tickets.
 
 ---
 
@@ -175,7 +196,9 @@ Documentación interactiva: <http://localhost:8001/docs>
 | `GET` | `/api/v1/tickets/{id}/eventos` | Sólo el historial | R |
 | `POST` | `/api/v1/tickets` | Crea la incidencia y asigna el correlativo | **C** |
 | `PUT` | `/api/v1/tickets/{id}` | Actualiza falla, severidad, observación o evidencia | **U** |
-| `PATCH` | `/api/v1/tickets/{id}/intervencion` | Marca la incidencia en intervención | U |
+| `PATCH` | `/api/v1/tickets/{id}/intervencion` | Marca en intervención; admite `diagnostico`, `accion` y `requiere_visita` | U |
+| `PATCH` | `/api/v1/tickets/{id}/asignacion` | Supervisión asigna la incidencia (`asignado_a`, `autor`) | U |
+| `PATCH` | `/api/v1/tickets/{id}/escalamiento` | Supervisión escala la incidencia (`autor`, `motivo`) | U |
 | `PATCH` | `/api/v1/tickets/{id}/cierre` | Cierra con su resolución | U |
 | `POST` | `/api/v1/tickets/{id}/eventos` | Agrega una nota al historial | C |
 | `DELETE` | `/api/v1/tickets/{id}` | Elimina la incidencia y su historial | **D** |
@@ -201,6 +224,10 @@ Documentación interactiva: <http://localhost:8002/docs>
 | `POST` | `/api/v1/mantenciones` | Registra la pauta de la semana | **C** |
 | `PUT` | `/api/v1/mantenciones/{id}` | Corrige una pauta ya registrada | **U** |
 | `DELETE` | `/api/v1/mantenciones/{id}` | Elimina una pauta | **D** |
+| `GET` | `/api/v1/agenda` | Mantenciones y eventos (`parking_id`, `desde`) | R |
+| `POST` | `/api/v1/agenda` | Programa una mantención o un evento | **C** |
+| `PUT` | `/api/v1/agenda/{id}` | Marca hecha o tilda la preparación previa | **U** |
+| `DELETE` | `/api/v1/agenda/{id}` | Quita una entrada de la agenda | **D** |
 | `GET` | `/api/v1/parkings/{id}/cumplimiento` | Indicador de cumplimiento semanal | R |
 
 ### API externa: Open-Meteo — `https://api.open-meteo.com`
@@ -330,8 +357,8 @@ validación real de la aplicación.
 
 | Suite | Pruebas |
 |---|---|
-| App móvil (`./gradlew test`) | **269** |
-| Microservicios (`backend/pruebas.sh`) | **57** |
+| App móvil (`./gradlew test`) | **352** |
+| Microservicios (`backend/pruebas.sh`) | **71** |
 
 ### Cobertura de la app
 
@@ -342,9 +369,9 @@ validación real de la aplicación.
 
 | Métrica | Cobertura |
 |---|---|
-| Instrucciones | **89,6 %** |
-| Líneas | **92,7 %** |
-| Ramas | 79,1 % |
+| Instrucciones | **84 %** |
+| Líneas | **89 ,6 %** |
+| Ramas | 76 % |
 
 Se mide la **lógica**: dominio, repositorio, capa de red y ViewModel. Queda
 fuera del informe lo que es sólo dibujo (los `@Composable`), el código generado
@@ -382,6 +409,7 @@ corrutinas no avanzan solas, se puede comprobar el estado intermedio
 | Almacén de claves | [`app/keystore/saba-terreno.jks`](app/keystore/saba-terreno.jks) |
 | Credenciales de firma | [`keystore.properties`](keystore.properties) |
 | Evidencia de la verificación | [`docs/evidencia-apk.md`](docs/evidencia-apk.md) |
+|APK firmado y llave] | [`docs/captura-apk-firmado.png`](docs/captura-apk-firmado.png)|
 
 ### Cómo se generó, paso a paso
 
@@ -489,10 +517,14 @@ agrega la posibilidad de rotar la clave sin publicar la app de nuevo.
 | [`docs/defensa.md`](docs/defensa.md) | Guía de la defensa individual, punto por punto |
 | [`docs/trello.md`](docs/trello.md) | Tablero de planificación y su archivo importable |
 | [`docs/evidencia-apk.md`](docs/evidencia-apk.md) | Salida completa de la verificación de firma |
+| [`docs/cumplimiento-parcial4.md`](docs/cumplimiento-parcial4.md) | Cada indicador de la pauta del Parcial 4, con su evidencia y lo que falta |
 
 ---
 
 ## Stack
+
+**Microservicios:** Python · FastAPI · SQLAlchemy · Pydantic · pytest
+(tecnología aprobada por el docente de la asignatura)
 
 **App móvil:** Kotlin · Jetpack Compose (Material 3) · Navigation Compose ·
 MVVM · Room · DataStore · **Retrofit + kotlinx.serialization + OkHttp** ·

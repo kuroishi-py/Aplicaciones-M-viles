@@ -66,6 +66,7 @@ class TicketSalida(BaseModel):
     creado: datetime
     cerrado: datetime | None = None
     foto_uri: str | None = None
+    asignado_a: str | None = None
     eventos: list[EventoSalida] = Field(default_factory=list)
 
     @field_serializer("creado", "cerrado")
@@ -113,7 +114,22 @@ class CierreEntrada(BaseModel):
 
 
 class IntervencionEntrada(BaseModel):
+    """Todo salvo el autor es opcional: el operador sólo marca «en intervención»."""
+
     autor: str = Field(min_length=1, max_length=80)
+    diagnostico: str | None = Field(default=None, max_length=1000)
+    accion: str | None = Field(default=None, max_length=1000)
+    requiere_visita: bool = False
+
+
+class AsignacionEntrada(BaseModel):
+    asignado_a: str = Field(min_length=2, max_length=80)
+    autor: str = Field(min_length=1, max_length=80)
+
+
+class EscalamientoEntrada(BaseModel):
+    autor: str = Field(min_length=1, max_length=80)
+    motivo: str = Field(default="", max_length=500)
 
 
 class NotaEntrada(BaseModel):

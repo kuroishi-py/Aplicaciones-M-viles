@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import esquemas
-from .modelos import Mantencion, Parking, Ronda
+from .modelos import Agenda, Mantencion, Parking, Ronda
 
 
 def ahora() -> datetime:
@@ -215,3 +215,84 @@ def cumplimiento(sesion: Session, parking_id: str, semana_actual: str) -> esquem
         items_observados=ultima.observados if ultima else 0,
         al_dia=bool(ultima and ultima.semana == semana_actual),
     )
+
+
+# --------------------------------------------------------------------------- #
+# Agenda: mantención programada y eventos
+# --------------------------------------------------------------------------- #
+
+def listar_agenda(
+    sesion: Session,
+    parking_id: str | None = None,
+    desde: datetime | None = None,
+) -> list[Agenda]:
+    """
+    Entradas de la agenda ordenadas por fecha. Las que se repiten se devuelven
+    una sola vez (con su primera fecha): quien las dibuja decide en qué días
+    cae cada ocurrencia, así el servicio no tiene que fabricar filas futuras.
+    """
+    consulta = select(Agenda).order_by(Agenda.inicio)
+    if parking_id:
+        consulta = consulta.where(Agenda.parking_id == parking_id)
+    entradas = list(sesion.scalars(consulta))
+    if desde is None:
+        return entradas
+    if desde.tzinfo is None:
+        desde = desde.replace(tzinfo=timezone.utc)
+
+    def vigente(e: Agenda) -> bool:
+        inicio = e.inicio if e.inicio.tzinfo else e.inicio.replace(tzinfo=timezone.utc)
+        return inicio >= desde or e.repeticion != "NUNCA"
+
+    return [e for e in entradas if vigente(e)]
+
+
+def obtener_agenda(sesion: Session, agenda_id: int) -> Agenda:
+    entrada = sesion.get(Agenda, agenda_id)
+    if entrada is None:
+        raise NoEncontrado(agenda_id)
+    return entrada
+
+
+def crear_agenda(sesion: Session, datos: esquemas.AgendaCrear) -> Agenda:
+    if sesion.get(Parking, datos.parking_id) is None:
+        raise NoEncontrado(datos.parking_id)
+    entrada = Agenda(
+        parking_id=datos.parking_id,
+        tipo=datos.tipo.value,
+        titulo=datos.titulo,
+        detalle=datos.detalle,
+        inicio=datos.inicio,
+        duracion_min=datos.duracion_min,
+        responsable=datos.responsable,
+        repeticion=datos.repeticion.value,
+        impacto=datos.impacto,
+        completada=False,
+        checklist=[item.model_dump() for item in datos.checklist],
+        creado_por=datos.creado_por,
+    )
+    sesion.add(entrada)
+    sesion.commit()
+    sesion.refresh(entrada)
+    return entrada
+
+
+def actualizar_agenda(sesion: Session, agenda_id: int, datos: esquemas.AgendaActualizar) -> Agenda:
+    entrada = obtener_agenda(sesion, agenda_id)
+    if datos.titulo is not None:
+        entrada.titulo = datos.titulo.strip()
+    if datos.inicio is not None:
+        entrada.inicio = datos.inicio
+    if datos.checklist is not None:
+        entrada.checklist = [item.model_dump() for item in datos.checklist]
+    if datos.completada is not None:
+        entrada.completada = datos.completada
+    sesion.commit()
+    sesion.refresh(entrada)
+    return entrada
+
+
+def eliminar_agenda(sesion: Session, agenda_id: int) -> None:
+    entrada = obtener_agenda(sesion, agenda_id)
+    sesion.delete(entrada)
+    sesion.commit()

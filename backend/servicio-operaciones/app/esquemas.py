@@ -175,6 +175,77 @@ class CumplimientoSalida(BaseModel):
     al_dia: bool
 
 
+# --------------------------------------------------------------------------- #
+# Agenda: mantención programada y eventos
+# --------------------------------------------------------------------------- #
+
+class TipoAgenda(str, Enum):
+    MANTENCION = "MANTENCION"
+    EVENTO = "EVENTO"
+
+
+class Repeticion(str, Enum):
+    NUNCA = "NUNCA"
+    DIARIO = "DIARIO"
+    SEMANAL = "SEMANAL"
+    MENSUAL = "MENSUAL"
+
+
+class ItemChecklist(BaseModel):
+    texto: str = Field(min_length=1, max_length=120)
+    hecho: bool = False
+
+
+class AgendaSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    parking_id: str
+    tipo: TipoAgenda
+    titulo: str
+    detalle: str
+    inicio: datetime
+    duracion_min: int
+    responsable: str
+    repeticion: Repeticion
+    impacto: str
+    completada: bool
+    checklist: list[ItemChecklist]
+    creado_por: str
+
+    @field_serializer("inicio")
+    def _instantes_en_utc(self, valor: datetime | None) -> str | None:
+        return _utc(valor)
+
+
+class AgendaCrear(BaseModel):
+    parking_id: str = Field(min_length=1, max_length=40)
+    tipo: TipoAgenda
+    titulo: str = Field(min_length=3, max_length=120)
+    detalle: str = Field(default="", max_length=2000)
+    inicio: datetime
+    duracion_min: int = Field(default=30, ge=5, le=24 * 60)
+    responsable: str = Field(default="Operador de turno", min_length=1, max_length=80)
+    repeticion: Repeticion = Repeticion.NUNCA
+    impacto: str = Field(default="", max_length=80)
+    checklist: list[ItemChecklist] = Field(default_factory=list, max_length=20)
+    creado_por: str = Field(default="", max_length=80)
+
+    @field_validator("titulo", "detalle")
+    @classmethod
+    def limpiar(cls, valor: str) -> str:
+        return valor.strip()
+
+
+class AgendaActualizar(BaseModel):
+    """Todo opcional: se actualiza sólo lo que viene (marcar hecha, tildar ítems)."""
+
+    completada: bool | None = None
+    checklist: list[ItemChecklist] | None = Field(default=None, max_length=20)
+    titulo: str | None = Field(default=None, min_length=3, max_length=120)
+    inicio: datetime | None = None
+
+
 class Salud(BaseModel):
     servicio: str
     version: str

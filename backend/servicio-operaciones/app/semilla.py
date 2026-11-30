@@ -8,7 +8,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .modelos import Mantencion, Parking, ahora
+from .modelos import Agenda, Mantencion, Parking, ahora
 
 PARKINGS = [
     # id, nombre, comuna, latitud, longitud
@@ -68,5 +68,59 @@ def sembrar_si_hace_falta(sesion: Session) -> bool:
         )
     )
 
+    sesion.commit()
+    return True
+
+
+def sembrar_agenda_si_hace_falta(sesion: Session) -> bool:
+    """
+    Agenda de ejemplo para la demostración, relativa a «ahora» para que
+    siempre haya algo hoy y en los próximos días. Se siembra aparte de los
+    parkings: una base ya existente recibe la agenda sin perder nada.
+    """
+    if sesion.scalar(select(Agenda.id).limit(1)) is not None:
+        return False
+    if sesion.scalar(select(Parking.id).where(Parking.id == "plaza-italia")) is None:
+        return False
+
+    base = ahora().replace(minute=0, second=0, microsecond=0)
+    sesion.add_all([
+        Agenda(
+            parking_id="plaza-italia", tipo="MANTENCION", titulo="Limpieza de lentes LPR",
+            detalle="Limpiar lentes y verificar alineación de la cámara de entrada.",
+            inicio=base + timedelta(hours=2), duracion_min=20, responsable="Operador de turno",
+            repeticion="SEMANAL", impacto="", completada=False, checklist=[], creado_por="Supervisión",
+        ),
+        Agenda(
+            parking_id="plaza-italia", tipo="EVENTO", titulo="Partido Estadio Nacional",
+            detalle="Se espera un 40% más de vehículos entre las 15:00 y las 19:00.",
+            inicio=base + timedelta(hours=5), duracion_min=240, responsable="Operador de turno",
+            repeticion="NUNCA", impacto="Alta afluencia", completada=False,
+            checklist=[
+                {"texto": "Revisar barreras de salida", "hecho": False},
+                {"texto": "Reponer rollo de boletas", "hecho": False},
+                {"texto": "Probar cobro manual con POS portátil", "hecho": False},
+                {"texto": "Confirmar personal de refuerzo", "hecho": False},
+            ],
+            creado_por="Supervisión",
+        ),
+        Agenda(
+            parking_id="plaza-italia", tipo="MANTENCION", titulo="Revisión preventiva de barreras",
+            detalle="Visita del proveedor: goma, motor y sensores de las barreras.",
+            inicio=base + timedelta(days=2, hours=1), duracion_min=90, responsable="Proveedor",
+            repeticion="NUNCA", impacto="", completada=False, checklist=[], creado_por="Supervisión",
+        ),
+        Agenda(
+            parking_id="plaza-italia", tipo="EVENTO", titulo="Concierto en el Arena",
+            detalle="Refuerzo de turno y cobro ágil en la salida.",
+            inicio=base + timedelta(days=4, hours=6), duracion_min=300, responsable="Operador de turno",
+            repeticion="NUNCA", impacto="Alta afluencia", completada=False,
+            checklist=[
+                {"texto": "Revisar barreras de salida", "hecho": False},
+                {"texto": "Reponer rollo de boletas", "hecho": False},
+            ],
+            creado_por="Supervisión",
+        ),
+    ])
     sesion.commit()
     return True

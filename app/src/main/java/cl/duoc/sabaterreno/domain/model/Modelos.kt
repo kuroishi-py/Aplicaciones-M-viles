@@ -83,7 +83,9 @@ data class Ticket(
     val creado: Long,
     val cerrado: Long? = null,
     val fotoUri: String? = null,
-    val eventos: List<EventoTicket> = emptyList()
+    val eventos: List<EventoTicket> = emptyList(),
+    /** Quién debe atenderla (lo asigna supervisión). Null = sin asignar. */
+    val asignadoA: String? = null
 ) {
     val abierto: Boolean get() = estado != EstadoTicket.CERRADO
 }

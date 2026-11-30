@@ -111,3 +111,99 @@ def test_agregar_nota_a_un_ticket_inexistente_da_404(cliente):
     )
 
     assert respuesta.status_code == 404
+
+
+# --------------------------------------------------------------------------- #
+# Supervisión: asignar, escalar e intervención con detalle
+# --------------------------------------------------------------------------- #
+
+def _crear(cliente) -> str:
+    return cliente.post("/api/v1/tickets", json=CUERPO).json()["id"]
+
+
+def test_un_ticket_nuevo_nace_sin_asignar(cliente):
+    ticket = cliente.post("/api/v1/tickets", json=CUERPO).json()
+
+    assert ticket["asignado_a"] is None
+
+
+def test_supervision_asigna_y_queda_en_el_historial(cliente):
+    ticket_id = _crear(cliente)
+
+    r = cliente.patch(
+        f"/api/v1/tickets/{ticket_id}/asignacion",
+        json={"asignado_a": "TechPark SpA", "autor": "Marcela Pinto"},
+    )
+
+    assert r.status_code == 200
+    assert r.json()["asignado_a"] == "TechPark SpA"
+    assert any("Asignada a TechPark SpA" in e["detalle"] for e in r.json()["eventos"])
+
+
+def test_no_se_asigna_ni_escala_un_ticket_cerrado(cliente):
+    ticket_id = _crear(cliente)
+    cliente.patch(
+        f"/api/v1/tickets/{ticket_id}/cierre",
+        json={"resolucion": "Se reemplazó el rodillo.", "autor": "IT"},
+    )
+
+    asignar = cliente.patch(
+        f"/api/v1/tickets/{ticket_id}/asignacion",
+        json={"asignado_a": "TechPark SpA", "autor": "Marcela Pinto"},
+    )
+    escalar = cliente.patch(
+        f"/api/v1/tickets/{ticket_id}/escalamiento", json={"autor": "Marcela Pinto"}
+    )
+
+    assert asignar.status_code == 409
+    assert escalar.status_code == 409
+
+
+def test_escalar_deja_constancia_con_el_motivo(cliente):
+    ticket_id = _crear(cliente)
+
+    r = cliente.patch(
+        f"/api/v1/tickets/{ticket_id}/escalamiento",
+        json={"autor": "Marcela Pinto", "motivo": "SLA por vencer"},
+    )
+
+    assert r.status_code == 200
+    ultimo = r.json()["eventos"][-1]["detalle"]
+    assert "Escalada por supervisión" in ultimo and "SLA por vencer" in ultimo
+
+
+def test_asignar_un_ticket_inexistente_da_404(cliente):
+    r = cliente.patch(
+        "/api/v1/tickets/SAU-2026-9999/asignacion",
+        json={"asignado_a": "TechPark SpA", "autor": "Marcela Pinto"},
+    )
+
+    assert r.status_code == 404
+
+
+def test_la_intervencion_acepta_diagnostico_y_nueva_visita(cliente):
+    ticket_id = _crear(cliente)
+
+    r = cliente.patch(
+        f"/api/v1/tickets/{ticket_id}/intervencion",
+        json={
+            "autor": "TechPark SpA",
+            "diagnostico": "Rodillo desgastado",
+            "accion": "Limpieza y ajuste",
+            "requiere_visita": True,
+        },
+    )
+
+    assert r.status_code == 200
+    assert r.json()["estado"] == "EN_INTERVENCION"
+    detalle = r.json()["eventos"][-1]["detalle"]
+    assert "Rodillo desgastado" in detalle and "Requiere nueva visita" in detalle
+
+
+def test_la_intervencion_sigue_funcionando_solo_con_el_autor(cliente):
+    ticket_id = _crear(cliente)
+
+    r = cliente.patch(f"/api/v1/tickets/{ticket_id}/intervencion", json={"autor": "IT"})
+
+    assert r.status_code == 200
+    assert r.json()["eventos"][-1]["detalle"] == "Intervención registrada en el sitio."

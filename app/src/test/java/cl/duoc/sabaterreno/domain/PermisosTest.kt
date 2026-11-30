@@ -60,14 +60,36 @@ class PermisosTest {
     }
 
     @Test
-    fun `gerencia solo consulta`() {
+    fun `supervision dirige pero no toca el trabajo de terreno`() {
         val cap = Permisos.de(Rol.GERENCIA)
 
+        // No reporta, no interviene, no cierra ni firma la pauta...
         assertFalse(cap.crearTicket)
         assertFalse(cap.gestionarCierre)
         assertFalse(cap.registrarIntervencion)
         assertFalse(cap.agregarNota)
         assertFalse(cap.registrarMantencion)
+        // ...pero programa, asigna, escala y ve los reportes de la red.
+        assertTrue(cap.programar)
+        assertTrue(cap.asignar)
+        assertTrue(cap.escalar)
+        assertTrue(cap.verReportes)
+    }
+
+    @Test
+    fun `solo supervision puede escalar y ver reportes`() {
+        listOf(Rol.OPERADOR, Rol.IT, Rol.PROVEEDOR).forEach { rol ->
+            assertFalse(Permisos.de(rol).escalar)
+            assertFalse(Permisos.de(rol).verReportes)
+        }
+    }
+
+    @Test
+    fun `el operador y el proveedor no programan ni asignan`() {
+        listOf(Rol.OPERADOR, Rol.PROVEEDOR).forEach { rol ->
+            assertFalse(Permisos.de(rol).programar)
+            assertFalse(Permisos.de(rol).asignar)
+        }
     }
 
     @Test
@@ -88,6 +110,14 @@ class PermisosTest {
             // compilar; la prueba documenta que el `when` es exhaustivo.
             Permisos.de(rol)
         }
+    }
+
+    @Test
+    fun `supervision y proveedor miran la red completa, el resto elige un parking`() {
+        assertTrue(Permisos.vistaDeRed(Rol.GERENCIA))
+        assertTrue(Permisos.vistaDeRed(Rol.PROVEEDOR))
+        assertFalse(Permisos.vistaDeRed(Rol.OPERADOR))
+        assertFalse(Permisos.vistaDeRed(Rol.IT))
     }
 
     /* ------------------------- Equipos visibles ---------------------------- */

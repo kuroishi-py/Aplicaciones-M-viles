@@ -5,9 +5,15 @@ import cl.duoc.sabaterreno.data.local.SabaDatabase
 import cl.duoc.sabaterreno.data.local.Semilla
 import cl.duoc.sabaterreno.data.remote.ApiClima
 import cl.duoc.sabaterreno.data.remote.ApiIncidencias
+import cl.duoc.sabaterreno.data.remote.AgendaActualizarDto
+import cl.duoc.sabaterreno.data.remote.AgendaCrearDto
 import cl.duoc.sabaterreno.data.remote.ApiOperaciones
+import cl.duoc.sabaterreno.data.remote.AsignacionDto
 import cl.duoc.sabaterreno.data.remote.AutorDto
 import cl.duoc.sabaterreno.data.remote.CierreDto
+import cl.duoc.sabaterreno.data.remote.EscalamientoDto
+import cl.duoc.sabaterreno.data.remote.IntervencionDto
+import cl.duoc.sabaterreno.data.remote.aDto
 import cl.duoc.sabaterreno.data.remote.MantencionCrearDto
 import cl.duoc.sabaterreno.data.remote.NotaDto
 import cl.duoc.sabaterreno.data.remote.Resultado
@@ -19,7 +25,11 @@ import cl.duoc.sabaterreno.data.remote.TicketDto
 import cl.duoc.sabaterreno.data.remote.aDominio
 import cl.duoc.sabaterreno.data.remote.aEntidad
 import cl.duoc.sabaterreno.data.remote.llamar
+import cl.duoc.sabaterreno.domain.model.EntradaAgenda
 import cl.duoc.sabaterreno.domain.model.Equipo
+import cl.duoc.sabaterreno.domain.model.ItemChecklist
+import cl.duoc.sabaterreno.domain.model.Repeticion
+import cl.duoc.sabaterreno.domain.model.TipoAgenda
 import cl.duoc.sabaterreno.domain.model.ItemPauta
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
@@ -33,6 +43,7 @@ import cl.duoc.sabaterreno.domain.rules.Clima
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.time.Instant
 
 /**
  * Única puerta de entrada a los datos de la aplicación.
@@ -248,6 +259,35 @@ class SabaRepository(
     suspend fun registrarIntervencion(ticketId: String, autor: String): Resultado<Unit> =
         guardarRespuesta { apiIncidencias.registrarIntervencion(ticketId, AutorDto(autor)) }
 
+    /**
+     * Intervención con lo que se encontró y lo que se hizo. La registra el
+     * proveedor: queda en el historial del ticket con su diagnóstico y, si
+     * hace falta volver, con la marca de nueva visita.
+     */
+    suspend fun registrarIntervencionDetallada(
+        ticketId: String,
+        autor: String,
+        diagnostico: String,
+        accion: String,
+        requiereVisita: Boolean
+    ): Resultado<Unit> {
+        val cuerpo = IntervencionDto(
+            autor = autor,
+            diagnostico = diagnostico.trim().ifEmpty { null },
+            accion = accion.trim().ifEmpty { null },
+            requiereVisita = requiereVisita
+        )
+        return guardarRespuesta { apiIncidencias.registrarIntervencionDetallada(ticketId, cuerpo) }
+    }
+
+    /** Supervisión indica quién debe atender la incidencia. */
+    suspend fun asignarTicket(ticketId: String, asignadoA: String, autor: String): Resultado<Unit> =
+        guardarRespuesta { apiIncidencias.asignarTicket(ticketId, AsignacionDto(asignadoA, autor)) }
+
+    /** Supervisión escala la incidencia; el servicio deja constancia con el motivo. */
+    suspend fun escalarTicket(ticketId: String, autor: String, motivo: String = ""): Resultado<Unit> =
+        guardarRespuesta { apiIncidencias.escalarTicket(ticketId, EscalamientoDto(autor, motivo.trim())) }
+
     suspend fun cerrarTicket(
         ticketId: String,
         resolucion: String,
@@ -393,6 +433,115 @@ class SabaRepository(
             is Resultado.Fallo -> respuesta
             is Resultado.Exito -> {
                 db.rondas().borrarPorId(rondaId)
+                Resultado.Exito(Unit)
+            }
+        }
+
+    /** Todas las rondas de la red, para el reporte de supervisión. */
+    fun todasLasRondas(): Flow<List<Ronda>> =
+        db.rondas().todas().map { lista -> lista.map { it.aDominio() } }
+
+    /** Todas las pautas de la red, para el reporte de supervisión. */
+    fun todasLasMantenciones(): Flow<List<Mantencion>> =
+        db.mantenciones().todas().map { lista -> lista.map { it.aDominio() } }
+
+    // ----------------------------------------------------------------------- //
+    // Agenda: mantención programada y eventos (microservicio de operaciones)
+    // ----------------------------------------------------------------------- //
+
+    /** Agenda de un parking, desde la caché. */
+    fun agenda(parkingId: String): Flow<List<EntradaAgenda>> =
+        db.agenda().porParking(parkingId).map { lista -> lista.map { it.aDominio() } }
+
+    /** Agenda de toda la red: la usa supervisión. */
+    fun agendaDeRed(): Flow<List<EntradaAgenda>> =
+        db.agenda().todas().map { lista -> lista.map { it.aDominio() } }
+
+    /** Una entrada de la agenda: la usa la pantalla de preparación de un evento. */
+    fun entradaAgenda(id: Long): Flow<EntradaAgenda?> =
+        db.agenda().porId(id).map { it?.aDominio() }
+
+    /** Baja la agenda completa y deja la caché igual a lo que respondió el servicio. */
+    suspend fun sincronizarAgenda(): Resultado<Int> =
+        when (val respuesta = llamar { apiOperaciones.agenda() }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.agenda().reemplazarTodas(respuesta.valor.map { it.aEntidad() })
+                Resultado.Exito(respuesta.valor.size)
+            }
+        }
+
+    /**
+     * Programa una mantención o un evento. Como todo lo que se escribe, va
+     * primero al servicio y sólo entra a la caché si éste lo aceptó.
+     */
+    suspend fun programar(
+        parkingId: String,
+        tipo: TipoAgenda,
+        titulo: String,
+        detalle: String,
+        inicio: Long,
+        duracionMin: Int,
+        responsable: String,
+        repeticion: Repeticion,
+        impacto: String,
+        preparacion: List<String>,
+        autor: String
+    ): Resultado<Long> {
+        val cuerpo = AgendaCrearDto(
+            parkingId = parkingId,
+            tipo = tipo.name,
+            titulo = titulo.trim(),
+            detalle = detalle.trim(),
+            inicio = Instant.ofEpochMilli(inicio).toString(),
+            duracionMin = duracionMin,
+            responsable = responsable,
+            repeticion = repeticion.name,
+            impacto = impacto.trim(),
+            checklist = preparacion.map { ItemChecklist(it.trim()).aDto() },
+            creadoPor = autor
+        )
+        return when (val respuesta = llamar { apiOperaciones.crearAgenda(cuerpo) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.agenda().insertar(respuesta.valor.aEntidad())
+                Resultado.Exito(respuesta.valor.id)
+            }
+        }
+    }
+
+    /** Marca una mantención o un evento como hecho (o lo deshace). */
+    suspend fun completarAgenda(id: Long, completada: Boolean): Resultado<Unit> =
+        when (val respuesta = llamar {
+            apiOperaciones.actualizarAgenda(id, AgendaActualizarDto(completada = completada))
+        }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.agenda().insertar(respuesta.valor.aEntidad())
+                Resultado.Exito(Unit)
+            }
+        }
+
+    /** Guarda en el servicio qué ítems de la preparación previa ya están hechos. */
+    suspend fun actualizarPreparacion(id: Long, checklist: List<ItemChecklist>): Resultado<Unit> =
+        when (val respuesta = llamar {
+            apiOperaciones.actualizarAgenda(
+                id,
+                AgendaActualizarDto(checklist = checklist.map { it.aDto() })
+            )
+        }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.agenda().insertar(respuesta.valor.aEntidad())
+                Resultado.Exito(Unit)
+            }
+        }
+
+    suspend fun eliminarAgenda(id: Long): Resultado<Unit> =
+        when (val respuesta = llamar { apiOperaciones.eliminarAgenda(id) }) {
+            is Resultado.Fallo -> respuesta
+            is Resultado.Exito -> {
+                db.agenda().borrarPorId(id)
                 Resultado.Exito(Unit)
             }
         }

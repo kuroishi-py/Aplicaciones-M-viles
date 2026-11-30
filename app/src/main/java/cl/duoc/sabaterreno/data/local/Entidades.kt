@@ -48,7 +48,9 @@ data class TicketEntity(
     val creado: Long,
     val cerrado: Long?,
     /** URI del archivo copiado al almacenamiento interno de la app. */
-    val fotoUri: String?
+    val fotoUri: String?,
+    /** Quién debe atenderla; lo asigna supervisión. */
+    val asignadoA: String? = null
 )
 
 @Entity(
@@ -92,4 +94,26 @@ data class RondaEntity(
     val autor: String,
     val instante: Long,
     val resultados: Map<String, ResultadoRonda>
+)
+
+/**
+ * Entrada de la agenda (mantención programada o evento), tal como la sirve el
+ * microservicio de operaciones. El id es el del servidor, por eso no se
+ * autogenera. Tipo y repetición se guardan como texto y la preparación previa
+ * como líneas `1|texto` (ver CodecChecklist).
+ */
+@Entity(tableName = "agenda", indices = [Index("parkingId")])
+data class AgendaEntity(
+    @PrimaryKey val id: Long,
+    val parkingId: String,
+    val tipo: String,
+    val titulo: String,
+    val detalle: String,
+    val inicio: Long,
+    val duracionMin: Int,
+    val responsable: String,
+    val repeticion: String,
+    val impacto: String,
+    val completada: Boolean,
+    val checklist: String
 )

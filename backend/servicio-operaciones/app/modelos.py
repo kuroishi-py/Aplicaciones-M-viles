@@ -75,3 +75,34 @@ class Mantencion(Base):
         # La pauta es semanal: un parking la registra una vez por semana.
         UniqueConstraint("parking_id", "semana", name="uq_mantencion_parking_semana"),
     )
+
+
+class Agenda(Base):
+    """
+    Entrada de la agenda del parking: una mantención programada o un evento
+    que cambia la demanda (partido, concierto). Las entradas de tipo EVENTO
+    traen una lista de preparación previa (checklist) que el operador marca.
+    """
+
+    __tablename__ = "agenda"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    parking_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    # MANTENCION | EVENTO
+    tipo: Mapped[str] = mapped_column(String(20), nullable=False)
+    titulo: Mapped[str] = mapped_column(String(120), nullable=False)
+    detalle: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duracion_min: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    # Quién debe hacerla: "Operador de turno", "Proveedor", "IT"...
+    responsable: Mapped[str] = mapped_column(String(80), nullable=False, default="Operador de turno")
+    # NUNCA | DIARIO | SEMANAL | MENSUAL
+    repeticion: Mapped[str] = mapped_column(String(10), nullable=False, default="NUNCA")
+    # Texto corto para eventos: "Alta afluencia", "Cierre parcial"...
+    impacto: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    completada: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # [{"texto": "Revisar barreras", "hecho": false}, ...]
+    checklist: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    creado_por: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+
+    __table_args__ = (Index("ix_agenda_parking_inicio", "parking_id", "inicio"),)
