@@ -10,10 +10,11 @@ consumo de una **API externa**.
 
 | Integrante | RUT | Área de trabajo |
 |---|---|---|
-| Vicente Gutierrez |21.149.601-0 | Microservicio de incidencias |
-| Luciano Maldonado |21.082.636-K | Microservicio de operaciones |
-| Stefano Montoya |22.022.199-7 | Capa de red de la app y API externa |
-| Ivan Pavon |21.078.269-9 | Repositorio, ViewModel y pruebas |
+| Vicente Gutierrez | 21.149.601-0 | Microservicio de incidencias |
+| Luciano Maldonado | 21.082.636-K | Microservicio de operaciones |
+| Stefano Montoya | 22.022.199-7 | Capa de red de la app y API externa |
+| Ivan Pavon | 21078269-9 | Repositorio, ViewModel y pruebas |
+
 
 
 ---
@@ -370,7 +371,7 @@ validación real de la aplicación.
 | Métrica | Cobertura |
 |---|---|
 | Instrucciones | **84 %** |
-| Líneas | **89 ,6 %** |
+| Líneas | **89,6 %** |
 | Ramas | 76 % |
 
 Se mide la **lógica**: dominio, repositorio, capa de red y ViewModel. Queda
@@ -409,7 +410,7 @@ corrutinas no avanzan solas, se puede comprobar el estado intermedio
 | Almacén de claves | [`app/keystore/saba-terreno.jks`](app/keystore/saba-terreno.jks) |
 | Credenciales de firma | [`keystore.properties`](keystore.properties) |
 | Evidencia de la verificación | [`docs/evidencia-apk.md`](docs/evidencia-apk.md) |
-|APK firmado y llave] | [`docs/captura-apk-firmado.png`](docs/captura-apk-firmado.png)|
+| Firma y Llave | [`docs\captura-apk-firmado.png`](docs\captura-apk-firmado.png) |
 
 ### Cómo se generó, paso a paso
 
