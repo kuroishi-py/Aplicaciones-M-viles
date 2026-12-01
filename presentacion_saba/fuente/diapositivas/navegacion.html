@@ -1,0 +1,42 @@
+<section id="navegacion" class="con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 3 · NAVEGACIÓN FLUIDA</p>
+<h2>Cada rol ve solo las pestañas de su trabajo</h2>
+<div class="cards" style="margin-bottom:40px">
+<div class="card surge" style="flex:1; --i:0">
+<p><span class="chip">Operación terreno</span></p>
+<p class="suave" style="margin-top:16px">Turno · Incidencias · Agenda · Guías</p>
+<p class="suave" style="margin-top:12px; font-size:24px">Reporta fallas y hace la ronda</p>
+</div>
+<div class="card surge" style="flex:1; --i:1">
+<p><span class="chip">Supervisión</span></p>
+<p class="suave" style="margin-top:16px">Red · Alertas · Agenda · Reportes</p>
+<p class="suave" style="margin-top:12px; font-size:24px">Asigna, escala y mide</p>
+</div>
+<div class="card surge" style="flex:1; --i:2">
+<p><span class="chip">Proveedor externo</span></p>
+<p class="suave" style="margin-top:16px">Servicios · Tickets · Agenda</p>
+<p class="suave" style="margin-top:12px; font-size:24px">No ve los cajeros: manejan dinero</p>
+</div>
+<div class="card surge" style="flex:1; --i:3">
+<p><span class="chip">Tecnología e IT</span></p>
+<p class="suave" style="margin-top:16px">Todo el ciclo de la incidencia</p>
+<p class="suave" style="margin-top:12px; font-size:24px">Interviene, cierra y elimina</p>
+</div>
+</div>
+<div class="dos">
+<div>
+<h3>Cómo está hecho</h3>
+<p class="suave" style="font-size:28px; margin-top:10px">Un <span class="mono">NavHost</span> de Navigation Compose con <span class="mono">NavigationBar</span>, transiciones compartidas y paso de argumentos con <span class="mono">navArgument</span> para abrir una incidencia por su id.</p>
+</div>
+<div>
+<h3>El permiso es una regla del dominio</h3>
+<p class="suave" style="font-size:28px; margin-top:10px"><span class="mono">Permisos.de(rol)</span> devuelve las capacidades y la pantalla solo pregunta. Las pestañas se arman desde ahí, no con condicionales sueltos en la vista.</p>
+</div>
+</div>
+<p class="pie">ui/SabaApp.kt · domain/rules/Permisos.kt</p>
+<aside>Demostración fuerte: entrar con el operador, cerrar sesión, entrar con supervisión y mostrar que las pestañas cambian. Son dos logins, toma 40 segundos y se ve clarísimo.
+
+El ejemplo que mejor explica los permisos: el proveedor externo no ve los cajeros porque manejan dinero. Es una regla del negocio, está en Permisos.kt y tiene su prueba.
+
+Credenciales a mano: operador 15.420.895-K / terreno2026 · supervisión 98.765.432-5 / gestion2026 · proveedor 13.456.789-9 / soporte2026 · IT 10.234.577-0 / tisaba2026</aside>
+</section>

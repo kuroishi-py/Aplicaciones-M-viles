@@ -1,0 +1,32 @@
+<section id="apk" class="con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 9 · GENERACIÓN DEL APK FIRMADO</p>
+<h2>Firmado con los esquemas v2 y v3, verificado con apksigner</h2>
+<div class="dos" style="margin-bottom:18px">
+<div>
+<h3>Los cinco pasos</h3>
+<ol style="margin-top:14px">
+<li><span class="mono" style="font-size:23px">keytool -genkeypair</span> crea el almacén, una sola vez</li>
+<li>Las credenciales van en <span class="mono" style="font-size:23px">keystore.properties</span></li>
+<li><span class="mono" style="font-size:23px">signingConfigs</span> lo lee en <span class="mono" style="font-size:23px">build.gradle.kts</span></li>
+<li><span class="mono" style="font-size:23px">./gradlew assembleRelease</span></li>
+<li><span class="mono" style="font-size:23px">apksigner verify</span> comprueba la firma</li>
+</ol>
+</div>
+<div>
+<div class="card" style="background:#14212B; border-color:#32485A">
+<p class="mono" style="font-size:22px; line-height:1.7; color:#B9CBD6; margin:0">$ apksigner verify --verbose<br><br><b style="color:#5FD79D">Verifies</b><br>v2 scheme: <b style="color:#5FD79D">true</b><br>v3 scheme: <b style="color:#5FD79D">true</b><br>CN=Saba Terreno, OU=DSY1105<br>key algorithm: RSA 2048</p>
+</div>
+</div>
+</div>
+<div class="card" style="border-color:#2E9E6B">
+<p style="font-size:29px"><b>Por qué v2 y v3 y no v1:</b> desde Android 7 el sistema valida v2, que cubre todo el archivo en vez de sus entradas una por una, y el proyecto exige Android 8. v3 permite rotar la clave sin publicar la app de nuevo.</p>
+</div>
+<p class="pie">entrega/SabaTerreno.apk · app/keystore/saba-terreno.jks · docs/evidencia-apk.md</p>
+<aside>Tener el APK y el .jks abiertos en el explorador de archivos antes de empezar, y la salida de apksigner en una terminal.
+
+El paso que más se pregunta: por qué las credenciales están en keystore.properties y no en build.gradle.kts. Para no tenerlas escritas en el archivo de build, y porque si el archivo no existe la variante release se genera sin firmar, en vez de romper el build en el computador de otra persona.
+
+Si preguntan por la seguridad de versionar la llave: reconocer de frente que en un producto real no se hace, y explicar que aquí va porque la pauta pide entregar «APK Firmado y Llave generada». En Play Store además se usa Play App Signing, donde Google custodia la llave final.
+
+Si preguntan por el tamaño: 17 MB, y la mayor parte es Compose y CameraX.</aside>
+</section>

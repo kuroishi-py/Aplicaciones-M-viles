@@ -1,0 +1,34 @@
+<section id="local" class="con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 5 · ALMACENAMIENTO LOCAL</p>
+<h2>Room en la versión 4, con siete tablas y migraciones reales</h2>
+<div class="dos" style="margin-bottom:40px">
+<div>
+<table>
+<tr><th width="40%">Tabla</th><th width="60%">Qué guarda</th></tr>
+<tr><td><span class="mono">usuarios</span></td><td>Login local, clave como hash SHA-256</td></tr>
+<tr><td><span class="mono">parkings</span></td><td>La red, con coordenadas</td></tr>
+<tr><td><span class="mono">tickets</span></td><td>Incidencias en caché</td></tr>
+<tr><td><span class="mono">eventos</span></td><td>Historial, borrado en cascada</td></tr>
+<tr><td><span class="mono">rondas</span></td><td>Recorridos de turno</td></tr>
+<tr><td><span class="mono">mantenciones</span></td><td>Pauta semanal firmada</td></tr>
+<tr><td><span class="mono">agenda</span></td><td>Mantenciones y eventos programados</td></tr>
+</table>
+</div>
+<div>
+<h3>Tres migraciones, ninguna destructiva</h3>
+<ul class="apretada" style="margin-top:14px">
+<li><b>1 → 2</b> agrega la tabla de rondas</li>
+<li><b>2 → 3</b> suma las coordenadas del parking</li>
+<li><b>3 → 4</b> incorpora la agenda</li>
+</ul>
+<p class="suave" style="font-size:27px; margin-top:22px">Cada una agrega la columna o crea la tabla nueva, en vez de recrear la base: quien ya tenía la app no pierde sus tickets al actualizar.</p>
+<p class="suave" style="font-size:27px; margin-top:18px">La sesión recordada va en <b>DataStore</b>: guarda el RUT y el parking, <b>nunca la contraseña</b>.</p>
+</div>
+</div>
+<p class="pie">data/local/ · SabaDatabase.kt declara las migraciones · conversores propios para enums y mapas</p>
+<aside>El detalle que suelen preguntar: por qué migración y no fallbackToDestructiveMigration. Porque borrar la base en una actualización significa que el operador pierde los tickets que todavía no se sincronizaron.
+
+Los conversores de Room (Convertidores.kt) traducen enums y mapas a columnas de SQLite, y tienen 15 pruebas de ida y vuelta: un error ahí no se nota al guardar, se nota al abrir la app otra vez.
+
+Si preguntan por qué la contraseña no está en DataStore: porque no hace falta. Se guarda el RUT y el usuario se vuelve a leer de la base en cada arranque, así un cambio de rol se refleja de inmediato.</aside>
+</section>

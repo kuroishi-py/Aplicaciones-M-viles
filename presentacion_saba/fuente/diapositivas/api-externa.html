@@ -1,0 +1,32 @@
+<section id="api-externa" class="hueso con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 6 · CONSUMO DE API EXTERNA</p>
+<h2>Open-Meteo, porque las barreras están a la intemperie</h2>
+<div class="dos" style="margin-bottom:24px">
+<div>
+<p>Las barreras, las cámaras LPR y la luminaria están a la intemperie: con lluvia la lectura de patentes falla más.</p>
+<p class="suave">Las <b>coordenadas</b> del parking las entrega nuestro microservicio; el <b>clima</b> lo entrega la API externa. La app cruza ambos y muestra una advertencia operativa concreta.</p>
+</div>
+<div>
+<div class="card" style="border-color:#D9912E">
+<p><span class="chip chip-ambar">Lluvia · 14 °C</span></p>
+<h3 style="margin-top:20px">Condiciones en terreno</h3>
+<p class="suave" style="font-size:27px">«Está lloviendo: la lectura LPR puede fallar.»</p>
+<p class="suave" style="font-size:23px; margin-top:14px">Fuente: Open-Meteo (API externa)</p>
+</div>
+</div>
+</div>
+<table>
+<tr><th width="34%">&nbsp;</th><th width="33%">API externa</th><th width="33%">Microservicios propios</th></tr>
+<tr><td><b>Operaciones</b></td><td>Solo lectura</td><td>Lectura y escritura</td></tr>
+<tr><td><b>Persistencia</b></td><td>No toca ninguna base</td><td>Son la fuente de verdad</td></tr>
+<tr><td><b>Si se cae</b></td><td>La tarjeta no se dibuja</td><td>No se puede crear ni modificar</td></tr>
+</table>
+<p class="pie">GET api.open-meteo.com/v1/forecast · data/remote/ApiClima.kt · código WMO en domain/rules/Clima.kt</p>
+<aside>Esta es la pregunta número 4 de la pauta: explicar la diferencia entre consumir una API y consumir un microservicio. La tabla de abajo la responde entera.
+
+La fila que más importa es la última: la API externa es PRESCINDIBLE y está aislada en su propia corrutina. Si Open-Meteo se cae, las incidencias se siguen viendo. Eso está probado en EstadoViewModelTest.
+
+Lo que no hay que decir: que el clima «se guarda». No se guarda en ninguna base, es contexto que caduca en minutos.
+
+El código WMO que devuelve Open-Meteo se traduce a lenguaje de operaciones en el dominio, con 17 pruebas.</aside>
+</section>

@@ -1,0 +1,33 @@
+<section id="pruebas" class="oscura con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 8 · PRUEBAS UNITARIAS</p>
+<h2>425 pruebas, 84,5 % de cobertura sobre la lógica</h2>
+<div class="metricas" style="margin-bottom:18px">
+<div class="metrica surge" style="--i:0"><p class="cifra">354</p><p class="rotulo">pruebas de la app<br>JUnit · MockK · Turbine</p></div>
+<div class="metrica surge" style="--i:1"><p class="cifra">71</p><p class="rotulo">pruebas de los microservicios<br>pytest · TestClient</p></div>
+<div class="metrica surge" style="--i:2"><p class="cifra">84,5 %</p><p class="rotulo">instrucciones cubiertas<br>89,6 % de líneas</p></div>
+<div class="metrica surge" style="--i:3"><p class="cifra">0</p><p class="rotulo">fallos en la última<br>ejecución completa</p></div>
+</div>
+<div class="dos">
+<div>
+<h3>Qué se simula y por qué</h3>
+<ul class="apretada" style="margin-top:12px">
+<li><b>Las tres interfaces de API</b>, con MockK: se fuerza un 404 o una caída de red sin levantar el backend.</li>
+<li><b>Los DAO de Room</b>: su implementación la genera Room al compilar.</li>
+<li><b>El dominio no se simula</b>: es Kotlin puro.</li>
+</ul>
+</div>
+<div>
+<h3>Qué verifican de verdad</h3>
+<p class="suave" style="font-size:28px; margin-top:12px">Que la caché se escriba <b>solo</b> si el servicio aceptó la operación. De ahí los <span class="mono" style="font-size:23px">coVerify(exactly = 0)</span> cuando la red falla.</p>
+<p class="suave" style="font-size:28px; margin-top:16px"><span class="mono" style="font-size:23px">ReglaDispatcherPrincipal</span> reemplaza <span class="mono" style="font-size:23px">Dispatchers.Main</span>, que no existe en una prueba unitaria, y deja comprobar el estado intermedio.</p>
+</div>
+</div>
+<p class="pie">./gradlew test jacocoInforme · backend/pruebas.sh · informe HTML en app/build/reports/jacoco/</p>
+<aside>Ejecutar las pruebas en vivo: ./gradlew test. Tarda poco y se ve el resultado verde.
+
+La prueba que conviene mostrar abierta: «si el servicio no responde, el ticket no se guarda en la cache», en SabaRepositoryTest. Es corta, demuestra el mock y verifica el corazón del diseño.
+
+Si preguntan por qué los DAO no aparecen en el informe de cobertura: porque su código real lo genera Room al compilar; medir cobertura sobre código generado no dice nada. Lo que sí se prueba es que el repositorio los llame en el orden correcto, con coVerify.
+
+Si preguntan para qué sirven las pruebas (punto 3.2.2 de la pauta): detectan la regresión antes que el usuario. El ejemplo real: una prueba verifica que un proveedor externo no vea un parking en rojo por un ticket de cajero que no tiene permiso de ver.</aside>
+</section>

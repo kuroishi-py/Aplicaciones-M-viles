@@ -1,0 +1,41 @@
+<section id="microservicios" class="oscura con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 7 · CONEXIÓN CON MICROSERVICIOS PROPIOS</p>
+<h2>Dos servicios, dos bases de datos, ningún JOIN entre ellos</h2>
+<div class="cards" style="margin-bottom:28px">
+<div class="card" style="flex:1">
+<p><span class="chip">servicio-incidencias · 8001</span></p>
+<h3 style="margin-top:20px">Dueño de los tickets</h3>
+<p class="suave">Correlativo anual, historial, intervención, cierre, asignación, escalamiento y semáforo.</p>
+<p class="mono suave" style="font-size:23px; margin-top:14px">incidencias.db</p>
+</div>
+<div class="card" style="flex:1">
+<p><span class="chip">servicio-operaciones · 8002</span></p>
+<h3 style="margin-top:20px">Dueño de la red</h3>
+<p class="suave">Parkings, catálogos, rondas de turno, pauta semanal, agenda y cumplimiento.</p>
+<p class="mono suave" style="font-size:23px; margin-top:14px">operaciones.db</p>
+</div>
+<div class="card" style="flex:1">
+<h3>Por qué dos y no uno</h3>
+<p class="suave">Dominios con ciclos de vida distintos: las incidencias son transaccionales; la red y la pauta son configuración.</p>
+<p class="suave" style="margin-top:14px">Se hablan por HTTP, nunca por tablas compartidas.</p>
+</div>
+</div>
+<div class="dos">
+<div>
+<h3>Sobre FastAPI en lugar de Spring Boot</h3>
+<p class="suave" style="font-size:27px; margin-top:10px">Aprobado por el docente. Las capas son las mismas: <span class="mono" style="font-size:23px">rutas</span> ≡ <span class="mono" style="font-size:23px">@RestController</span>, <span class="mono" style="font-size:23px">repositorio</span> ≡ <span class="mono" style="font-size:23px">@Service</span>.</p>
+</div>
+<div>
+<h3>Base de datos intercambiable</h3>
+<p class="suave" style="font-size:27px; margin-top:10px">SQLAlchemy abstrae el motor: SQLite en desarrollo, PostgreSQL con una variable de entorno. La sonda <span class="mono" style="font-size:23px">/salud</span> dice cuál está en uso.</p>
+</div>
+</div>
+<p class="pie">backend/ · levantar con ./iniciar.sh · documentación viva en /docs de cada servicio</p>
+<aside>Antes de esta diapositiva, los servicios ya tienen que estar corriendo. Abrir localhost:8001/docs y localhost:8002/docs en el navegador: la documentación interactiva de FastAPI es la forma más rápida de mostrar los endpoints.
+
+Si preguntan por Spring Boot: decir de frente que el docente aprobó FastAPI, y explicar la equivalencia de capas. Tener a mano rutas.py para mostrar que es un controlador REST igual que un @RestController.
+
+La frase sobre el aislamiento: «cada microservicio es dueño de sus datos; si uno necesita algo del otro, se lo pide por HTTP, nunca entrando a su base».
+
+Pydantic valida la entrada antes de que llegue a la base: un ticket no puede nacer OPERATIVO, y una resolución de cierre exige al menos 10 caracteres.</aside>
+</section>

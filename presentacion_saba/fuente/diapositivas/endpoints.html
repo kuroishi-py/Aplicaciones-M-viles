@@ -1,0 +1,33 @@
+<section id="endpoints" class="con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 7 · INTEGRACIÓN · 28 ENDPOINTS CONSUMIDOS DESDE LA APP</p>
+<h2>El CRUD completo de una incidencia, desde el teléfono</h2>
+<div class="dos" style="margin-bottom:36px">
+<div>
+<table>
+<tr><th width="16%">&nbsp;</th><th width="56%">Endpoint</th><th width="28%">Desde la app</th></tr>
+<tr><td><b style="color:#2E9E6B">C</b></td><td><span class="mono" style="font-size:23px">POST /api/v1/tickets</span></td><td>Reportar falla</td></tr>
+<tr><td><b style="color:#2E9E6B">R</b></td><td><span class="mono" style="font-size:23px">GET /api/v1/tickets/{id}</span></td><td>Ver detalle</td></tr>
+<tr><td><b style="color:#2E9E6B">U</b></td><td><span class="mono" style="font-size:23px">PUT /api/v1/tickets/{id}</span></td><td>Cambiar severidad</td></tr>
+<tr><td><b style="color:#2E9E6B">U</b></td><td><span class="mono" style="font-size:23px">PATCH .../cierre</span></td><td>Cerrar con resolución</td></tr>
+<tr><td><b style="color:#2E9E6B">U</b></td><td><span class="mono" style="font-size:23px">PATCH .../asignacion</span></td><td>Asignar a proveedor</td></tr>
+<tr><td><b style="color:#C2452D">D</b></td><td><span class="mono" style="font-size:23px">DELETE /api/v1/tickets/{id}</span></td><td>Eliminar, con confirmación</td></tr>
+</table>
+</div>
+<div>
+<h3>El orden importa</h3>
+<p class="suave" style="font-size:28px; margin-top:10px">En <span class="mono" style="font-size:23px">eliminarTicket()</span> se borra <b>primero en el servicio</b> y solo después en la caché. Si el servicio lo rechaza, el teléfono sigue mostrando lo que el sistema central tiene.</p>
+<div class="card" style="margin-top:24px; border-color:#2E9E6B">
+<p class="mono" style="font-size:23px; line-height:1.6; margin:0">@Test<br>fun `si el servicio no acepta<br>el borrado la cache queda<br>intacta`()</p>
+</div>
+<p class="suave" style="font-size:25px; margin-top:18px">Es la prueba que verifica la regla central del diseño.</p>
+</div>
+</div>
+<p class="pie">data/remote/ApiIncidencias.kt y ApiOperaciones.kt · Retrofit con kotlinx.serialization</p>
+<aside>Esta es la demostración del punto 5 de la pauta, «persistencia remota»: insertar, actualizar y eliminar desde la app.
+
+El guion: reportar una falla en la app, mostrar en localhost:8001/docs que el ticket ya está en el servicio con el correlativo que ÉL asignó. Después cerrarla desde la app y mostrar que el historial creció. Por último eliminarla y mostrar que GET devuelve 404.
+
+Si el docente pide eliminar un dato, usar el perfil de IT: es el único con permiso de borrar.
+
+La frase que justifica el orden: «se borra primero en el servicio y solo después en la caché, porque los microservicios son la fuente de verdad».</aside>
+</section>

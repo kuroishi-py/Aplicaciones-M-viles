@@ -1,0 +1,33 @@
+<section id="arquitectura" class="oscura con-pie" data-transition="fade">
+<p class="eyebrow">ARQUITECTURA GENERAL</p>
+<h2>Tres piezas, con un dueño claro para cada dato</h2>
+<div class="flujo" style="margin-bottom:48px">
+<div class="pieza destacada surge" style="--i:0">
+<h3>App Android</h3>
+<p>Kotlin · Jetpack Compose · MVVM<br>Room como caché de lectura</p>
+</div>
+<x-shape kind="arrow-right" style="width:96px; height:48px; background:#5FD79D; flex:none"></x-shape>
+<div class="pieza surge" style="--i:1">
+<h3>Microservicios propios</h3>
+<p>FastAPI · puertos 8001 y 8002<br>Una base de datos cada uno</p>
+</div>
+<x-shape kind="arrow-right" style="width:96px; height:48px; background:#5FD79D; flex:none"></x-shape>
+<div class="pieza surge" style="--i:2">
+<h3>API externa</h3>
+<p>Open-Meteo · solo lectura<br>No escribe en ninguna base</p>
+</div>
+</div>
+<div class="cards">
+<div class="card" style="flex:1"><h3>Los servicios mandan</h3><p class="suave">Toda escritura va primero al microservicio. Si él no la acepta, no se guarda nada en el teléfono.</p></div>
+<div class="card" style="flex:1"><h3>Room es caché</h3><p class="suave">La interfaz observa Room, no la red. Por eso el listado sigue visible en un subterráneo sin señal.</p></div>
+<div class="card" style="flex:1"><h3>El clima es contexto</h3><p class="suave">Si Open-Meteo no responde, su tarjeta no se dibuja y el resto de la app funciona igual.</p></div>
+</div>
+<p class="pie">MVVM en la app · rutas, repositorio y esquemas separados en cada servicio</p>
+<aside>Esta es la diapositiva que más se defiende. Explicar el flujo de izquierda a derecha.
+
+La frase clave: «los microservicios son la fuente de verdad, Room es la caché de lectura». No decir que Room es la base de datos del sistema.
+
+Si preguntan por qué crear un ticket exige conexión: porque el correlativo (SAU-2026-0412) lo asigna el servicio, y el SAU lo usa por teléfono. Dos operadores sin red generarían el mismo número.
+
+Si preguntan por qué el login es local: porque un operador tiene que poder entrar en el subterráneo del parking, donde no hay señal.</aside>
+</section>

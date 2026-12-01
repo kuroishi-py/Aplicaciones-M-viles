@@ -1,0 +1,24 @@
+<section id="estado" class="oscura con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 4 · GESTIÓN DE ESTADO</p>
+<h2>Un flujo en una sola dirección, de Room a la pantalla</h2>
+<div class="flujo" style="margin-bottom:44px">
+<div class="pieza"><h3>Room</h3><p>emite <span class="mono" style="font-size:24px">Flow</span></p></div>
+<x-shape kind="arrow-right" style="width:72px; height:40px; background:#5FD79D; flex:none"></x-shape>
+<div class="pieza"><h3>Repositorio</h3><p>traduce a modelos de dominio</p></div>
+<x-shape kind="arrow-right" style="width:72px; height:40px; background:#5FD79D; flex:none"></x-shape>
+<div class="pieza destacada"><h3>ViewModel</h3><p>expone un <span class="mono" style="font-size:24px">StateFlow&lt;UiState&gt;</span></p></div>
+<x-shape kind="arrow-right" style="width:72px; height:40px; background:#5FD79D; flex:none"></x-shape>
+<div class="pieza"><h3>Compose</h3><p>se recompone solo</p></div>
+</div>
+<div class="metricas">
+<div class="metrica"><p class="cifra">11</p><p class="rotulo">ViewModel, cada uno con su UiState inmutable</p></div>
+<div class="metrica"><p class="cifra">55</p><p class="rotulo">StateFlow expuestos a la interfaz</p></div>
+<div class="metrica"><p class="cifra">0</p><p class="rotulo">estado mutable compartido entre pantallas</p></div>
+</div>
+<p class="pie">collectAsStateWithLifecycle() · el estado sobrevive al giro de pantalla</p>
+<aside>El punto que hay que dejar claro: la pantalla nunca cambia el estado a mano. Llama al ViewModel, el ViewModel llama al repositorio, y el estado nuevo vuelve por el Flow.
+
+Ejemplo concreto para mostrar: al cerrar una incidencia, el ViewModel no toca el ticket. Llama al servicio, el repositorio refresca la caché, y la pantalla se entera por el Flow. Eso está probado en TicketViewModelTest.
+
+Si preguntan por el giro de pantalla: el UiState vive en el ViewModel y se recolecta con collectAsStateWithLifecycle, así que sobrevive a la recomposición y al cambio de configuración.</aside>
+</section>

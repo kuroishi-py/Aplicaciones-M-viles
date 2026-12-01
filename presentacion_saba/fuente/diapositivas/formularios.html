@@ -1,0 +1,30 @@
+<section id="formularios" class="hueso con-pie" data-transition="fade">
+<p class="eyebrow">PUNTO 2 · FORMULARIOS VALIDADOS</p>
+<h2>La validación vive en el dominio, no en la pantalla</h2>
+<p style="width:1500px">Los validadores son objetos sin estado: reciben los datos del formulario y devuelven un <span class="mono">ResultadoValidacion</span> con los campos que fallaron. El ViewModel solo orquesta; la pantalla decide cómo dibujar el error.</p>
+<table style="margin-top:28px">
+<tr><th width="26%">Validador</th><th width="74%">Regla que hace cumplir</th></tr>
+<tr><td><b>LoginValidator</b></td><td>RUT válido por módulo 11, con dígito verificador numérico, K o 0</td></tr>
+<tr><td><b>TicketValidator</b></td><td>Una falla «fuera de servicio» exige foto de evidencia y descripción con contexto</td></tr>
+<tr><td><b>CierreValidator</b></td><td>La resolución del cierre debe explicar qué se hizo, no basta «listo»</td></tr>
+<tr><td><b>PautaValidator</b></td><td>La pauta semanal se registra completa y firmada con biometría</td></tr>
+<tr><td><b>AgendaValidator</b></td><td>Fechas coherentes y responsable asignado al programar una mantención</td></tr>
+</table>
+<p class="mono suave" style="margin-top:28px">TicketValidator.validar(equipoId, falla, severidad, observacion, fotoUri) → ResultadoValidacion</p>
+<p class="pie">domain/validation/ · 5 validadores, todos con pruebas propias · se prueban sin levantar un Activity</p>
+<aside>Demostrar en vivo: intentar reportar una falla «Fuera de servicio» sin foto. La app marca el campo y no deja enviar.
+
+La frase que resume el diseño: «la validación vive en el dominio, no en la interfaz». Es lo que permite probarla sin emulador.
+
+Si piden ver código, este es el ejemplo corto:
+
+  val r = TicketValidator.validar(
+      equipoId = "barrera-out",
+      severidad = FUERA_DE_SERVICIO,
+      observacion = "corta",
+      fotoUri = null)
+  assertFalse(r.valido)
+  assertNotNull(r.mensajeDe(Campo.EVIDENCIA))
+
+Si piden modificar algo en vivo, una validación nueva en un validador es de los cambios más rápidos y seguros: se agrega la regla y su prueba en el mismo archivo.</aside>
+</section>
