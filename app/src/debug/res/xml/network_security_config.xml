@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Política de red SOLO para la variante de depuración.
+
+  Reemplaza a la de `src/main` en los builds de debug, porque durante el
+  desarrollo los microservicios corren en el computador sin certificado y su
+  dirección cambia con la red: en el emulador son 10.0.2.2, por cable con
+  `adb reverse` son localhost, y por Wi-Fi son la IP que el router le haya
+  dado al equipo ese día.
+
+  La política de Android no entiende rangos de direcciones —`192.168.0.0`
+  con `includeSubdomains` NO cubre `192.168.0.5`, porque esa opción es para
+  nombres de dominio, no para IP—, así que mantener una lista de IP obliga a
+  editarla cada vez que cambia la red. Aquí se permite el tráfico en claro
+  sin restricción.
+
+  Esto vale únicamente para depuración. El APK de release usa la política de
+  `src/main/res/xml/`, que sí es restrictiva, y nunca se publica con este
+  archivo: Android no incluye el source set `debug` en una variante release.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

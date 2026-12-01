@@ -1,29 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Política de red de la aplicación.
+  Política de red de la aplicación (variante de release).
 
-  Por defecto Android bloquea el tráfico HTTP en claro desde Android 9. Los
-  microservicios propios corren en el computador de desarrollo sin certificado,
-  así que se permite HTTP **sólo** para esos destinos y nada más:
+  Desde Android 9 el sistema bloquea el tráfico HTTP en claro. Los
+  microservicios propios corren sin certificado, así que se permite HTTP sólo
+  hacia los destinos de desarrollo y nada más. Todo el resto —incluida la API
+  externa de clima— sigue exigiendo HTTPS.
 
-    * 10.0.2.2  es el alias con que el emulador llega al localhost del equipo
-                que lo hospeda.
-    * localhost y 127.0.0.1 para cuando la app corre en el mismo equipo.
-    * 192.168.x.x / 10.0.x.x son las redes privadas donde se prueba con un
-      teléfono físico conectado al mismo Wi-Fi.
+  **Importante sobre el formato.** Android compara nombres de host, no rangos
+  de direcciones: `includeSubdomains` sirve para dominios como
+  `ejemplo.cl`, y una entrada tipo `192.168.0.0` NO cubre `192.168.0.5`. Por
+  eso cada IP va escrita completa.
 
-  Todo el resto del tráfico —incluida la API externa de clima— sigue exigiendo
-  HTTPS. En un despliegue real los microservicios irían detrás de TLS y este
-  archivo se reduciría a la política por defecto.
+  Si el APK de release se va a probar en un teléfono por Wi-Fi, hay que
+  agregar aquí la IP del computador (`ip -4 addr` en Linux, `ipconfig` en
+  Windows) y volver a compilar. Dos caminos evitan ese paso:
+
+    * el emulador, que llega al computador por 10.0.2.2; y
+    * un teléfono por cable con `adb reverse tcp:8001 tcp:8001` y
+      `adb reverse tcp:8002 tcp:8002`, que lo deja en localhost.
+
+  Ambos ya están permitidos abajo. La variante de depuración usa su propia
+  política, en `src/debug/res/xml/`, que acepta cualquier red sin editar nada.
+
+  En un despliegue real los microservicios irían detrás de TLS y este archivo
+  se reduciría a la política por defecto.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 
     <domain-config cleartextTrafficPermitted="true">
+        <!-- El emulador de Android, hacia el localhost del equipo anfitrión -->
         <domain includeSubdomains="false">10.0.2.2</domain>
+
+        <!-- Con `adb reverse`, o la app corriendo en el mismo equipo -->
         <domain includeSubdomains="false">localhost</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="true">192.168.0.0</domain>
-        <domain includeSubdomains="true">192.168.1.0</domain>
+
+        <!-- Equipos de desarrollo del equipo, por Wi-Fi.
+             Agregar aquí la IP propia si se prueba el release en un teléfono. -->
+        <domain includeSubdomains="false">192.168.100.214</domain>
     </domain-config>
 </network-security-config>
