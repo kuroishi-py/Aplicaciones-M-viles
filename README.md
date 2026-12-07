@@ -319,6 +319,15 @@ encuentra al abrir.
 ./gradlew installDebug
 ```
 
+La primera vez, el teléfono pregunta si la aplicación puede **encontrar
+dispositivos cercanos y conectarse a ellos**. Hay que decir que sí: desde
+Android 16 ese permiso —`ACCESS_LOCAL_NETWORK`— es lo que separa salir a
+internet de hablar con un equipo de la propia red. Si se rechaza, la tarjeta
+del clima se llena igual, porque esa API está en internet, pero los
+microservicios quedan inalcanzables y la pantalla se queda en «Sin conexión».
+Se puede conceder más tarde desde ⋮ ▸ Servidor, y la app vuelve a
+sincronizar sola en cuanto encuentra la dirección.
+
 Si la red bloquea ese descubrimiento —muchas redes de universidad filtran el
 tráfico multicast que usa mDNS— la app tiene **⋮ ▸ Servidor**, donde se puede
 escribir la IP del computador a mano. La app la prueba antes de guardarla y la

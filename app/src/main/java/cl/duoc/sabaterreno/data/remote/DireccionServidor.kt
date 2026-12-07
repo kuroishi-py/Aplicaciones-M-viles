@@ -1,6 +1,9 @@
 package cl.duoc.sabaterreno.data.remote
 
 import cl.duoc.sabaterreno.BuildConfig
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.Interceptor
 import okhttp3.Response
 
@@ -41,16 +44,39 @@ object DireccionServidor {
     var origen: OrigenDireccion = OrigenDireccion.POR_DEFECTO
         private set
 
+    private val _cambios = MutableStateFlow(0L)
+
+    /**
+     * Avisa cada vez que la app pasa a apuntar a otro servidor.
+     *
+     * Las pantallas que viven de la red se sincronizan al nacer, y eso ocurre
+     * antes de que termine el descubrimiento o de que alguien conceda el
+     * permiso de red local. Sin este aviso se quedarían en «Sin conexión»
+     * aunque la dirección correcta ya estuviera puesta, y habría que
+     * refrescar a mano: justo lo que se quería evitar.
+     *
+     * Lleva un contador y no la dirección porque lo que interesa es el hecho
+     * de que cambió; quien lo escuche ya sabe dónde leerla.
+     */
+    val cambios: StateFlow<Long> = _cambios.asStateFlow()
+
     /** Cambia el servidor al que apunta la app, desde este momento. */
     fun apuntarA(nuevoHost: String, origen: OrigenDireccion) {
-        this.host = nuevoHost.trim()
-        this.origen = origen
+        mover(nuevoHost.trim(), origen)
     }
 
     /** Vuelve a la dirección compilada. */
     fun volverAlPorDefecto() {
-        host = porDefecto
-        origen = OrigenDireccion.POR_DEFECTO
+        mover(porDefecto, OrigenDireccion.POR_DEFECTO)
+    }
+
+    private fun mover(nuevoHost: String, nuevoOrigen: OrigenDireccion) {
+        val cambioDeVerdad = nuevoHost != host
+        host = nuevoHost
+        origen = nuevoOrigen
+        // Sólo si la dirección es otra: repetir la misma no da nada nuevo que
+        // sincronizar y provocaría una ronda de peticiones de más.
+        if (cambioDeVerdad) _cambios.value = _cambios.value + 1
     }
 
     /**

@@ -24,7 +24,12 @@ data class ServidorUiState(
     /** Lo que la persona está escribiendo en el campo. */
     val borrador: String = "",
     val mensaje: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    /**
+     * Android 16 y posteriores exigen permiso para hablar con la red local.
+     * Sin él no hay nada que buscar: los microservicios están justamente ahí.
+     */
+    val faltaPermisoRed: Boolean = false
 ) {
     val puedeProbar: Boolean
         get() = !probando && !buscando && DireccionServidor.pareceValida(borrador)
@@ -56,8 +61,22 @@ class ServidorViewModel(
     private val _estado = MutableStateFlow(ServidorUiState())
     val estado: StateFlow<ServidorUiState> = _estado.asStateFlow()
 
-    init {
-        resolverAlArrancar()
+    /** Para no volver a resolver si la pantalla se recompone. */
+    private var yaResolvio = false
+
+    /**
+     * La pantalla avisa aquí si Android concedió el permiso de red local.
+     *
+     * La resolución no ocurre en `init` a propósito: hasta saber si hay
+     * permiso no tiene sentido salir a buscar, porque sin él ninguna petición
+     * a la red local llega a su destino y sólo se perderían segundos para no
+     * encontrar nada.
+     */
+    fun alSaberDelPermiso(concedido: Boolean) {
+        _estado.update { it.copy(faltaPermisoRed = !concedido) }
+        if (yaResolvio) return
+        yaResolvio = true
+        resolverAlArrancar(puedeBuscar = concedido)
     }
 
     /**
@@ -67,13 +86,15 @@ class ServidorViewModel(
      * hay ninguna sale a buscar por la red, que tarda unos segundos; mientras
      * tanto la app funciona con la dirección por defecto.
      */
-    private fun resolverAlArrancar() {
+    private fun resolverAlArrancar(puedeBuscar: Boolean) {
         viewModelScope.launch {
             val manual = ajustes.hostManual.first()
             if (manual != null) {
                 aplicar(ResolucionDireccion.aplicar(manual, null))
                 return@launch
             }
+
+            if (!puedeBuscar) return@launch
 
             _estado.update { it.copy(buscando = true) }
             val encontrada = descubridor.buscar()
@@ -94,6 +115,15 @@ class ServidorViewModel(
     /** Busca de nuevo en la red, a petición de la persona. */
     fun buscarEnLaRed() {
         if (_estado.value.buscando) return
+        if (_estado.value.faltaPermisoRed) {
+            _estado.update {
+                it.copy(
+                    error = "Android no deja que la aplicación hable con la red " +
+                        "local hasta que le des permiso. Concédelo y vuelve a buscar."
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             _estado.update { it.copy(buscando = true, mensaje = null, error = null) }
             val encontrada = descubridor.buscar()

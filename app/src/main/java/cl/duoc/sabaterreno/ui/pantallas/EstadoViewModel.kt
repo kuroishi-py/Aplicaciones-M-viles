@@ -3,12 +3,14 @@ package cl.duoc.sabaterreno.ui.pantallas
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cl.duoc.sabaterreno.data.remote.DireccionServidor
 import cl.duoc.sabaterreno.data.remote.Resultado
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.Parking
 import cl.duoc.sabaterreno.domain.model.Severidad
 import cl.duoc.sabaterreno.domain.rules.Clima
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -55,6 +57,13 @@ class EstadoViewModel(
 
     init {
         refrescar()
+
+        // Si la app cambia de servidor —lo encontró en la red, o alguien
+        // escribió la dirección— hay que volver a pedirlo todo: la primera
+        // sincronización salió hacia el sitio equivocado.
+        viewModelScope.launch {
+            DireccionServidor.cambios.drop(1).collect { refrescar() }
+        }
     }
 
     /** Vuelve a pedir todo. La llama el botón de refrescar de la pantalla. */

@@ -439,3 +439,49 @@ para los dos casos.
 Porque su implementación la genera Room en tiempo de compilación: medir
 cobertura sobre código generado no dice nada. Lo que sí se prueba es que el
 repositorio los llame en el orden correcto, con `coVerify`.
+
+**¿Cómo sabe la app dónde está el servidor?**
+No lo lleva escrito. Los dos microservicios se anuncian solos en la red al
+arrancar por **mDNS**, con el tipo `_sabaterreno._tcp` —el mismo mecanismo con
+que aparecen las impresoras—, y la app pregunta por ese tipo al abrir. Basta
+con encontrar uno: los dos corren en el mismo computador y sus puertos son
+fijos. Si la red filtra el multicast, la app barre su propia subred probando el
+puerto 8001 y confirma con `/salud`; y si tampoco, queda **⋮ ▸ Servidor** para
+escribir la dirección a mano. La precedencia —a mano, descubierta, compilada—
+está en `ResolucionDireccion.kt` y tiene sus pruebas.
+
+**¿Por qué no usas `NsdManager`, que es la API de Android para esto?**
+Fue la primera versión. Desde Android 16 el sistema dejó de buscar en silencio:
+`discoverServices()` abre un diálogo del sistema —`NsdPickerActivity`— para que
+la persona elija a mano el dispositivo, y la app sólo recibe lo que se haya
+elegido ahí. Es razonable como medida de privacidad —una app no debería poder
+inventariar la red sin que nadie se entere—, pero choca con lo que aquí se
+busca: que un operador en terreno no tenga que entender un diálogo del sistema.
+Se comprobó en un Galaxy con Android 17: el diálogo aparece, nadie lo toca y la
+búsqueda vuelve vacía. Por eso el protocolo se habla directamente en
+`MensajeMdns.kt`: una consulta DNS por UDP al grupo `224.0.0.251:5353`. Como
+sale desde un puerto cualquiera, los responders la tratan como *legacy unicast
+query* y contestan directo, con el PTR, el SRV y el registro A en un solo
+paquete.
+
+**¿Y por qué hace falta un permiso nuevo para hablar con tu propio servidor?**
+Por la **protección de red local**, de Android 16 en adelante. Hasta Android 15
+`INTERNET` servía para todo; ahora el sistema separa salir a internet de hablar
+con un equipo de la red del propio teléfono, y lo segundo exige
+`ACCESS_LOCAL_NETWORK`, que es un permiso peligroso y se pide en caliente. El
+síntoma cuando falta es engañoso y conviene saberlo: la tarjeta del clima se
+llena, porque Open-Meteo está en internet, y todo lo demás dice «Sin conexión».
+Medido en el teléfono: `ping` al servidor, 100 % de paquetes perdidos, mientras
+una petición a internet respondía 200. Al concederlo, la app no obliga a
+refrescar: la dirección del servidor es estado observable (`DireccionServidor.cambios`)
+y las pantallas que viven de la red se vuelven a sincronizar solas.
+
+**¿Cómo pruebas algo que depende de la red?**
+Separando lo que sí se puede probar. El formato de los mensajes mDNS está en un
+objeto sin Android ni sockets, y se prueba contra una **captura real** de los
+microservicios anunciándose: que de ahí salga `192.168.100.214`, que se ignore
+la respuesta a la pregunta de otro, que un paquete cortado o basura no tumbe la
+app, que se descarte un servidor anunciado en loopback. La precedencia de
+direcciones y el umbral de versión del permiso también son funciones puras. Lo
+que queda —escuchar la red, hablar con el sistema— depende del teléfono y se
+valida ejecutando la app.

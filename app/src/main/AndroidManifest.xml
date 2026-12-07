@@ -9,6 +9,23 @@
          batería si la app no pide este permiso. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!--
+      Protección de red local, de Android 16 en adelante.
+
+      Hasta Android 15 bastaba con INTERNET para hablar con cualquiera. Desde
+      Android 16 el sistema separa las dos cosas: una app puede salir a
+      internet, pero para hablar con un equipo de la red del propio teléfono
+      necesita este permiso, que se pide en caliente como el de la cámara.
+
+      Sin él la aplicación llega a la API de clima y no llega a los
+      microservicios, aunque estén en el computador de al lado. Se comprobó en
+      un Galaxy con Android 17: `ping` al servidor, 100 % de paquetes
+      perdidos, mientras una petición a internet respondía 200.
+
+      En teléfonos anteriores a Android 16 el sistema lo ignora, así que no
+      hace falta separar variantes del manifiesto.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />

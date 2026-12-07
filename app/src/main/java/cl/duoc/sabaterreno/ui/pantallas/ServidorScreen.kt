@@ -46,7 +46,7 @@ import cl.duoc.sabaterreno.ui.theme.VerdeOperativo
  * ver de dónde salió la dirección que se está usando.
  */
 @Composable
-fun ServidorScreen(vm: ServidorViewModel) {
+fun ServidorScreen(vm: ServidorViewModel, alPedirPermiso: () -> Unit = {}) {
     val estado by vm.estado.collectAsStateWithLifecycle()
 
     Column(
@@ -61,6 +61,37 @@ fun ServidorScreen(vm: ServidorViewModel) {
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 12.dp)
         )
+
+        // ---- Permiso de red local ----
+        // Va antes que nada porque sin él lo demás no puede funcionar: la app
+        // llegaría a internet pero no al computador de al lado.
+        if (estado.faltaPermisoRed) {
+            Card(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "Falta el permiso de red local",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        "Desde Android 16, una aplicación necesita permiso aparte " +
+                            "para hablar con equipos de su propia red. Sin él la app " +
+                            "llega a internet, pero no a los microservicios.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Button(onClick = alPedirPermiso) { Text("Conceder el permiso") }
+                }
+            }
+        }
 
         // ---- Dirección en uso ----
         Card(Modifier.fillMaxWidth()) {

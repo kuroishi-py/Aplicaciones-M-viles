@@ -35,6 +35,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
@@ -60,6 +62,7 @@ import androidx.navigation.navArgument
 import cl.duoc.sabaterreno.data.local.AjustesStore
 import cl.duoc.sabaterreno.data.local.SesionStore
 import cl.duoc.sabaterreno.data.remote.DescubridorServicios
+import cl.duoc.sabaterreno.data.remote.PermisoRedLocal
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
@@ -165,6 +168,22 @@ fun SabaApp(
     val sesionVm: SesionViewModel = viewModel(factory = SesionViewModel.factory(repo, store))
     val sesion by sesionVm.estado.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    // Desde Android 16 hace falta permiso para hablar con la red local, que
+    // es donde viven los microservicios. Se pide al arrancar y no al entrar
+    // a una pantalla concreta porque de él depende la aplicación entera; la
+    // respuesta —sea la que sea— es lo que destraba la búsqueda del servidor.
+    val pedirPermisoDeRed = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido -> servidorVm.alSaberDelPermiso(concedido) }
+
+    LaunchedEffect(Unit) {
+        if (PermisoRedLocal.concedido(context)) {
+            servidorVm.alSaberDelPermiso(true)
+        } else {
+            pedirPermisoDeRed.launch(PermisoRedLocal.NOMBRE)
+        }
+    }
 
     // Mientras se lee la sesión recordada no se muestra nada: hacerlo
     // provocaría un parpadeo del login antes de restaurarla.
@@ -420,7 +439,10 @@ fun SabaApp(
                     )
                 }
                 composable(RUTA_SERVIDOR) {
-                    ServidorScreen(vm = servidorVm)
+                    ServidorScreen(
+                        vm = servidorVm,
+                        alPedirPermiso = { pedirPermisoDeRed.launch(PermisoRedLocal.NOMBRE) }
+                    )
                 }
                 composable(RUTA_PROGRAMAR) {
                     val programarVm: ProgramarViewModel = viewModel(
