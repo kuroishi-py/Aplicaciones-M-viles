@@ -6,3 +6,4 @@ pydantic==2.14.4
 # Sólo para desarrollo y pruebas del backend
 httpx==0.29.0
 pytest==9.2.0
+zeroconf==0.154.0

@@ -153,6 +153,9 @@ dotación de equipos y la pauta semanal, que define operaciones).
   registra en el microservicio de operaciones.
 - **Pauta de mantención semanal** firmada con huella digital (o el PIN del
   teléfono), una vez por semana, con historial de semanas anteriores.
+- **Encuentra el servidor sola en la red.** Los microservicios se anuncian
+  por mDNS y la app los descubre al abrir, sin que nadie escriba una IP. Si la
+  red lo bloquea, la dirección se puede escribir a mano en ⋮ ▸ Servidor.
 - **Clima del sector desde la API externa**, con advertencia operativa cuando
   las condiciones afectan a los equipos que están a la intemperie.
 - **La sesión se recuerda** entre aperturas, retomando el parking en que se
@@ -308,12 +311,30 @@ Desde la terminal:
 ./gradlew installDebug
 ```
 
-En un **teléfono físico** conectado al mismo Wi-Fi, hay que pasar la IP del
-computador — sin editar código:
+En un **teléfono físico conectado al mismo Wi-Fi no hay que configurar nada**:
+los microservicios se anuncian solos en la red al arrancar y la app los
+encuentra al abrir.
 
 ```bash
-./gradlew installDebug -PsabaHost=192.168.1.25
+./gradlew installDebug
 ```
+
+Si la red bloquea ese descubrimiento —muchas redes de universidad filtran el
+tráfico multicast que usa mDNS— la app tiene **⋮ ▸ Servidor**, donde se puede
+escribir la IP del computador a mano. La app la prueba antes de guardarla y la
+recuerda entre aperturas.
+
+Por **cable**, sin depender de la red:
+
+```bash
+adb reverse tcp:8001 tcp:8001 && adb reverse tcp:8002 tcp:8002
+./gradlew installDebug -PsabaHost=localhost
+```
+
+> **Cómo decide la app a qué servidor apuntar**, en este orden: la dirección
+> que alguien escribió a mano, lo que encuentre en la red, y por último la que
+> quedó compilada (`10.0.2.2` para el emulador). La regla está en
+> `data/remote/ResolucionDireccion.kt` y tiene sus pruebas.
 
 ### 5.3 Otros comandos
 

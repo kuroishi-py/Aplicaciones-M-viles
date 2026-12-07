@@ -45,6 +45,10 @@ android {
 
         // Los endpoints quedan en BuildConfig: una sola fuente de verdad, y
         // cambiar de entorno no obliga a tocar el código de la app.
+        // El host de estas URL es sólo el punto de partida: InterceptorDeHost
+        // lo reescribe en caliente con el servidor que la app descubra o que
+        // se escriba a mano. Lo que sí se conserva de aquí es el puerto.
+        buildConfigField("String", "HOST_POR_DEFECTO", "\"$sabaHost\"")
         buildConfigField("String", "URL_INCIDENCIAS", "\"http://$sabaHost:8001/\"")
         buildConfigField("String", "URL_OPERACIONES", "\"http://$sabaHost:8002/\"")
         // API externa (Open-Meteo): pública, sin clave de acceso, por HTTPS.

@@ -54,7 +54,22 @@ escucha en `127.0.0.1` y el emulador no llega.
 Al arrancar, cada servicio:
 
 1. crea su esquema si no existe (`crear_tablas()`),
-2. carga datos de ejemplo **sólo si su tabla principal está vacía**.
+2. carga datos de ejemplo **sólo si su tabla principal está vacía**,
+3. **se anuncia en la red local** por mDNS (`app/anuncio.py`), para que la
+   aplicación móvil lo encuentre sin que nadie escriba una IP.
+
+El anuncio usa la variante asíncrona de `zeroconf`: el ciclo de vida de
+FastAPI corre dentro de un bucle de eventos y la API síncrona se niega a
+trabajar ahí (`EventLoopBlocked`). Es un extra deliberadamente opcional: si la
+red lo bloquea o la biblioteca falla, el servicio arranca igual y sigue
+respondiendo por HTTP; lo único que se pierde es el descubrimiento
+automático.
+
+Para comprobar que se están anunciando:
+
+```bash
+avahi-browse -rt _sabaterreno._tcp
+```
 
 ---
 

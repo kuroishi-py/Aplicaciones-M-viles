@@ -57,7 +57,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavType
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import cl.duoc.sabaterreno.data.local.AjustesStore
 import cl.duoc.sabaterreno.data.local.SesionStore
+import cl.duoc.sabaterreno.data.remote.DescubridorServicios
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.domain.model.Mantencion
 import cl.duoc.sabaterreno.domain.model.Parking
@@ -97,6 +99,8 @@ import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketScreen
 import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketViewModel
 import cl.duoc.sabaterreno.ui.pantallas.RondaScreen
 import cl.duoc.sabaterreno.ui.pantallas.RondaViewModel
+import cl.duoc.sabaterreno.ui.pantallas.ServidorScreen
+import cl.duoc.sabaterreno.ui.pantallas.ServidorViewModel
 import cl.duoc.sabaterreno.ui.pantallas.SelectorParking
 import cl.duoc.sabaterreno.ui.pantallas.SoporteScreen
 import cl.duoc.sabaterreno.ui.pantallas.TicketScreen
@@ -133,10 +137,12 @@ private const val RUTA_RONDA = "ronda"
 private const val RUTA_MANTENCION = "mantencion"
 private const val RUTA_EVENTO = "evento/{id}"
 private const val RUTA_PROGRAMAR = "programar"
+private const val RUTA_SERVIDOR = "servidor"
 
 /** Pantallas de detalle: llevan flecha de volver y ocultan la barra inferior. */
 private val RUTAS_DE_DETALLE = setOf(
-    RUTA_NUEVO, RUTA_TICKET, RUTA_RONDA, RUTA_MANTENCION, RUTA_EVENTO, RUTA_PROGRAMAR
+    RUTA_NUEVO, RUTA_TICKET, RUTA_RONDA, RUTA_MANTENCION, RUTA_EVENTO, RUTA_PROGRAMAR,
+    RUTA_SERVIDOR
 )
 
 private fun rutaTicket(id: String) = "ticket/$id"
@@ -144,7 +150,18 @@ private fun rutaEvento(id: Long) = "evento/$id"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SabaApp(repo: SabaRepository, store: SesionStore) {
+fun SabaApp(
+    repo: SabaRepository,
+    store: SesionStore,
+    ajustes: AjustesStore,
+    descubridor: DescubridorServicios
+) {
+    // Se crea antes que nada: al nacer resuelve a qué servidor apuntar —la
+    // dirección guardada, o la que encuentre sola en la red— de modo que la
+    // primera sincronización ya salga hacia el sitio correcto.
+    val servidorVm: ServidorViewModel = viewModel(
+        factory = ServidorViewModel.factory(ajustes, descubridor)
+    )
     val sesionVm: SesionViewModel = viewModel(factory = SesionViewModel.factory(repo, store))
     val sesion by sesionVm.estado.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -275,6 +292,10 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
                             )
                         }
                         DropdownMenuItem(
+                            text = { Text("Servidor") },
+                            onClick = { menuAbierto = false; nav.navigate(RUTA_SERVIDOR) }
+                        )
+                        DropdownMenuItem(
                             text = { Text("Cerrar sesión") },
                             onClick = { menuAbierto = false; sesionVm.cerrarSesion() }
                         )
@@ -397,6 +418,9 @@ fun SabaApp(repo: SabaRepository, store: SesionStore) {
                         puedeMarcar = capacidades.registrarMantencion,
                         alReportar = { nav.navigate(RUTA_NUEVO) }
                     )
+                }
+                composable(RUTA_SERVIDOR) {
+                    ServidorScreen(vm = servidorVm)
                 }
                 composable(RUTA_PROGRAMAR) {
                     val programarVm: ProgramarViewModel = viewModel(

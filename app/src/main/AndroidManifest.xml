@@ -4,6 +4,11 @@
     <!-- La app habla con los microservicios propios y con la API externa de clima. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Para encontrar los microservicios solos en la red (mDNS). El anuncio
+         viaja por multicast, que varios teléfonos filtran para ahorrar
+         batería si la app no pide este permiso. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />

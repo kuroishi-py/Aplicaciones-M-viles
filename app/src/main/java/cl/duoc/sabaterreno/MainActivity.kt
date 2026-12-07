@@ -5,7 +5,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import cl.duoc.sabaterreno.data.local.SabaDatabase
+import cl.duoc.sabaterreno.data.local.AjustesStore
 import cl.duoc.sabaterreno.data.local.SesionStore
+import cl.duoc.sabaterreno.data.remote.DescubridorServicios
 import cl.duoc.sabaterreno.data.repo.SabaRepository
 import cl.duoc.sabaterreno.ui.SabaApp
 import cl.duoc.sabaterreno.ui.theme.SabaTerrenoTheme
@@ -23,9 +25,13 @@ class MainActivity : FragmentActivity() {
         // microservicios y de la API externa; en las pruebas se le pasan dobles.
         val repo = SabaRepository.deProduccion(SabaDatabase.obtener(applicationContext))
         val store = SesionStore(applicationContext)
+        // Para encontrar el servidor solo en la red, o recordar el que se
+        // haya escrito a mano.
+        val ajustes = AjustesStore(applicationContext)
+        val descubridor = DescubridorServicios(applicationContext)
         setContent {
             SabaTerrenoTheme {
-                SabaApp(repo, store)
+                SabaApp(repo, store, ajustes, descubridor)
             }
         }
     }

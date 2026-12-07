@@ -14,8 +14,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import esquemas
+from .anuncio import AnuncioRed
 from .base_datos import FabricaSesion, crear_tablas
-from .configuracion import NOMBRE_SERVICIO, ORIGENES_PERMITIDOS, URL_BASE_DATOS, VERSION
+from .configuracion import NOMBRE_SERVICIO, PUERTO, ORIGENES_PERMITIDOS, URL_BASE_DATOS, VERSION
 from .rutas import router
 from .semilla import sembrar_si_hace_falta
 
@@ -26,7 +27,15 @@ async def ciclo_de_vida(_: FastAPI):
     crear_tablas()
     with FabricaSesion() as sesion:
         sembrar_si_hace_falta(sesion)
-    yield
+
+    # Se anuncia en la red local para que la app móvil lo encuentre sin que
+    # nadie tenga que escribir una IP. Si falla, el servicio sigue igual.
+    anuncio = AnuncioRed("incidencias", PUERTO)
+    await anuncio.publicar()
+    try:
+        yield
+    finally:
+        await anuncio.retirar()
 
 
 aplicacion = FastAPI(
