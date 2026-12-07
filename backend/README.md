@@ -193,9 +193,9 @@ cd servicio-incidencias && ../.venv/bin/python -m pytest -v
 
 | Servicio | Pruebas |
 |---|---|
-| `servicio-incidencias` | 24 (16 de lógica + 8 de endpoints) |
-| `servicio-operaciones` | 33 (22 de lógica + 11 de endpoints) |
-| **Total** | **57** |
+| `servicio-incidencias` | 31 (16 de lógica + 15 de endpoints) |
+| `servicio-operaciones` | 40 (22 de lógica + 18 de endpoints) |
+| **Total** | **71** |
 
 Cada prueba corre contra una base SQLite en un **archivo temporal** que se crea
 y se borra con la sesión de pytest, nunca contra `incidencias.db`. Se usa

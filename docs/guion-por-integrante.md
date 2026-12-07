@@ -365,9 +365,9 @@ servicios.»
 
 **Diapositiva 12 · 1 minuto 15**
 
-> «Tenemos **425 pruebas**: 354 en la app con JUnit, MockK y Turbine, y 71 en
-> los microservicios con pytest. La cobertura de la lógica es **84,5 % de
-> instrucciones y 89,6 % de líneas**, sobre el 80 % que pide la pauta. En la
+> «Tenemos **470 pruebas**: 399 en la app con JUnit, MockK y Turbine, y 71 en
+> los microservicios con pytest. La cobertura de la lógica es **84,6 % de
+> instrucciones y 89,2 % de líneas**, sobre el 80 % que pide la pauta. En la
 > última ejecución completa no falló ninguna.
 >
 > Sobre qué simulamos y por qué. Las **tres interfaces de API** se reemplazan
@@ -437,7 +437,7 @@ explorador de archivos.*
 
 ## Cierre — diapositiva 15
 
-> «Eso es Saba Terreno. El proyecto compila, las 425 pruebas pasan sin fallos y
+> «Eso es Saba Terreno. El proyecto compila, las 470 pruebas pasan sin fallos y
 > los dos microservicios responden. Quedamos abiertos a cualquier cambio que
 > quieran pedirnos en vivo.»
 

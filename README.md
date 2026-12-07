@@ -388,7 +388,7 @@ validación real de la aplicación.
 
 | Suite | Pruebas |
 |---|---|
-| App móvil (`./gradlew test`) | **352** |
+| App móvil (`./gradlew test`) | **399** |
 | Microservicios (`backend/pruebas.sh`) | **71** |
 
 ### Cobertura de la app
@@ -400,9 +400,9 @@ validación real de la aplicación.
 
 | Métrica | Cobertura |
 |---|---|
-| Instrucciones | **84 %** |
-| Líneas | **89,6 %** |
-| Ramas | 76 % |
+| Instrucciones | **84,6 %** |
+| Líneas | **89,2 %** |
+| Ramas | 77,3 % |
 
 Se mide la **lógica**: dominio, repositorio, capa de red y ViewModel. Queda
 fuera del informe lo que es sólo dibujo (los `@Composable`), el código generado

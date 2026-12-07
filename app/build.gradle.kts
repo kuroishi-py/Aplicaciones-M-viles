@@ -143,6 +143,12 @@ val excluidosDeCobertura = listOf(
     "**/MainActivity*.*", "**/SabaApplication*.*", "**/nativo/**",
     "**/data/local/SabaDatabase*.*", "**/data/local/SesionStore*.*",
     "**/data/local/Semilla*.*", "**/data/remote/ClienteHttp*.*",
+    "**/data/local/AjustesStore*.*",
+    // Sockets, multicast y servicios del sistema: lo que hace sólo ocurre
+    // con una red real debajo. Lo que sí se puede probar en la JVM —el
+    // formato de los mensajes mDNS— vive aparte en MensajeMdns, y ahí se
+    // prueba contra una captura real (ver MensajeMdnsTest).
+    "**/data/remote/DescubridorServicios*.*",
     // Los DAO los implementa Room en tiempo de compilación: su código real es
     // generado y se valida con pruebas instrumentadas sobre un dispositivo, no
     // con pruebas unitarias en la JVM. Lo que sí se prueba aquí es que el
