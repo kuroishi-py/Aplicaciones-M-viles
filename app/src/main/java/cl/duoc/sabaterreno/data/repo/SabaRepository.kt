@@ -145,9 +145,9 @@ class SabaRepository(
                 claveHash = Semilla.hash(clave),
                 nombre = nombre.trim(),
                 rol = Rol.OPERADOR,
-                // Vacío = toda la red, hasta que supervisión le acote los
-                // estacionamientos. Es la convención que ya usan los perfiles
-                // de TI y de gestión.
+                // Sin estacionamientos: una cuenta nueva no se asigna a sí
+                // misma dónde trabaja, eso lo decide supervisión. Hasta
+                // entonces el selector se lo dice en vez de quedarse vacío.
                 parkings = emptyList(),
                 preguntaSeguridad = pregunta,
                 respuestaHash = Semilla.hash(respuesta.trim().lowercase())

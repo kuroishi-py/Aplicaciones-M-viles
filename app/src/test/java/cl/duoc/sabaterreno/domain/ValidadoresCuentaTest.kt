@@ -114,3 +114,44 @@ class ValidadoresCuentaTest {
         assertTrue(PerfilValidator.validarCambioDeClave("terreno2026", "nueva2026", "nueva2026").valido)
     }
 }
+
+/**
+ * Quién trabaja sobre la red completa.
+ *
+ * La regla cambió: antes se deducía de que la lista de estacionamientos
+ * estuviera vacía, y eso dejaba a una cuenta recién creada viendo más que una
+ * operadora con los suyos asignados.
+ */
+class AlcanceDeRedTest {
+
+    private fun cuenta(rol: cl.duoc.sabaterreno.domain.model.Rol, parkings: List<String>) =
+        cl.duoc.sabaterreno.domain.model.Usuario("15420895K", "Alguien", rol, parkings)
+
+    @Test
+    fun `TI y gestion ven toda la red`() {
+        assertTrue(cuenta(cl.duoc.sabaterreno.domain.model.Rol.IT, emptyList()).accedeATodos)
+        assertTrue(cuenta(cl.duoc.sabaterreno.domain.model.Rol.GERENCIA, emptyList()).accedeATodos)
+    }
+
+    @Test
+    fun `una cuenta nueva sin estacionamientos no ve nada`() {
+        // Es el caso del alta: nace sin asignación y no debe heredar la red.
+        val nueva = cuenta(cl.duoc.sabaterreno.domain.model.Rol.OPERADOR, emptyList())
+
+        assertFalse(nueva.accedeATodos)
+    }
+
+    @Test
+    fun `una operadora con estacionamientos asignados tampoco ve el resto`() {
+        val camila = cuenta(cl.duoc.sabaterreno.domain.model.Rol.OPERADOR, listOf("plaza-italia"))
+
+        assertFalse(camila.accedeATodos)
+    }
+
+    @Test
+    fun `el proveedor se limita a los equipos de su contrato`() {
+        val andres = cuenta(cl.duoc.sabaterreno.domain.model.Rol.PROVEEDOR, listOf("plaza-italia"))
+
+        assertFalse(andres.accedeATodos)
+    }
+}

@@ -288,7 +288,8 @@ fun SabaApp(
             parkings = sesion.parkingsDisponibles,
             tickets = tickets,
             equiposVisibles = sesion.equiposVisibles,
-            alElegir = sesionVm::elegirParking
+            alElegir = sesionVm::elegirParking,
+            alCerrarSesion = sesionVm::cerrarSesion
         )
         return
     }

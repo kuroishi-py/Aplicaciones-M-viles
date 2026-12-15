@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +33,8 @@ fun SelectorParking(
     parkings: List<Parking>,
     tickets: List<Ticket>,
     equiposVisibles: List<Equipo>,
-    alElegir: (Parking) -> Unit
+    alElegir: (Parking) -> Unit,
+    alCerrarSesion: () -> Unit = {}
 ) {
     LazyColumn(
         Modifier
@@ -50,6 +52,37 @@ fun SelectorParking(
                 )
             }
         }
+        // Una cuenta recién creada todavía no tiene estacionamientos: sin este
+        // bloque la pantalla se quedaría en blanco bajo el saludo, sin decir
+        // por qué ni qué hacer.
+        if (parkings.isEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "Todavía no tienes estacionamientos",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            "Supervisión asigna a cada operador los recintos donde " +
+                                "trabaja. Pídele que te agregue y vuelve a entrar.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        // Sin estacionamientos no hay a dónde entrar, y esta
+                        // pantalla va antes de la barra superior: sin este
+                        // botón la cuenta quedaría encerrada aquí.
+                        OutlinedButton(onClick = alCerrarSesion) {
+                            Text("Cerrar sesión")
+                        }
+                    }
+                }
+            }
+        }
+
         items(parkings, key = { it.id }) { parking ->
             val estado = Semaforo.estadoParking(tickets, parking.id, equiposVisibles)
             Card(

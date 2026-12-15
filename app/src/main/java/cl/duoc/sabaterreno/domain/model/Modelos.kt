@@ -25,10 +25,14 @@ enum class EstadoTicket(val etiqueta: String) {
     CERRADO("Cerrado")
 }
 
-enum class Rol(val etiqueta: String) {
+/**
+ * @param alcanzaTodaLaRed si el perfil trabaja sobre la red completa en vez de
+ *   sobre los estacionamientos que le hayan asignado.
+ */
+enum class Rol(val etiqueta: String, val alcanzaTodaLaRed: Boolean = false) {
     OPERADOR("Operación terreno"),
-    IT("Tecnología e IT"),
-    GERENCIA("Gestión y dirección"),
+    IT("Tecnología e IT", alcanzaTodaLaRed = true),
+    GERENCIA("Gestión y dirección", alcanzaTodaLaRed = true),
     PROVEEDOR("Proveedor externo")
 }
 
@@ -60,7 +64,15 @@ data class Usuario(
     /** Lista vacía significa acceso a toda la red. */
     val parkings: List<String>
 ) {
-    val accedeATodos: Boolean get() = parkings.isEmpty()
+    /**
+     * Si ve la red completa.
+     *
+     * Antes se deducía de que la lista estuviera vacía, y eso dejaba a una
+     * cuenta recién creada —a la que todavía nadie le asigna nada— viendo
+     * más que una operadora con sus tres estacionamientos escritos. Trabajar
+     * sobre toda la red es cosa del perfil, no de una lista sin llenar.
+     */
+    val accedeATodos: Boolean get() = rol.alcanzaTodaLaRed
 }
 
 data class EventoTicket(
