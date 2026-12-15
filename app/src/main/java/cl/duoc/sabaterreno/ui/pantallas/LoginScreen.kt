@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +49,12 @@ private val perfilesDemo = listOf(
 )
 
 @Composable
-fun LoginScreen(vm: LoginViewModel, alEntrar: (Usuario) -> Unit) {
+fun LoginScreen(
+    vm: LoginViewModel,
+    alCrearCuenta: () -> Unit = {},
+    alRecuperarClave: () -> Unit = {},
+    alEntrar: (Usuario) -> Unit
+) {
     val estado by vm.estado.collectAsStateWithLifecycle()
 
     // El inicio de sesión se entrega una sola vez y se consume: si quedara
@@ -152,17 +159,32 @@ fun LoginScreen(vm: LoginViewModel, alEntrar: (Usuario) -> Unit) {
                 }
             }
 
+            // Las dos salidas del login: crear cuenta y recuperar la clave.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = alCrearCuenta) { Text("Crear cuenta") }
+                TextButton(onClick = alRecuperarClave) { Text("Olvidé mi contraseña") }
+            }
+
             Text(
                 "Probar con un perfil de ejemplo",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Con scroll horizontal: los cuatro perfiles no caben a lo ancho
+            // en una pantalla angosta, y sin él Compose estruja el último
+            // hasta partirle el texto letra por letra.
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 perfilesDemo.forEach { (etiqueta, rut, clave) ->
                     AssistChip(
                         onClick = { vm.usarPerfilDemo(rut, clave) },
-                        label = { Text(etiqueta) }
+                        label = { Text(etiqueta, maxLines = 1) }
                     )
                 }
             }

@@ -8,7 +8,8 @@ package cl.duoc.sabaterreno.domain.validation
 
 /** Identifica el campo de un formulario sin acoplarse a ningún componente visual. */
 enum class Campo {
-    RUT, CLAVE, EQUIPO, FALLA, SEVERIDAD, OBSERVACION, EVIDENCIA, FIRMA, RESOLUCION, ITEMS
+    RUT, CLAVE, EQUIPO, FALLA, SEVERIDAD, OBSERVACION, EVIDENCIA, FIRMA, RESOLUCION, ITEMS,
+    NOMBRE, CONFIRMACION, RESPUESTA, CLAVE_ACTUAL
 }
 
 /** Error de un campo, con un mensaje legible para la persona que lo ve. */

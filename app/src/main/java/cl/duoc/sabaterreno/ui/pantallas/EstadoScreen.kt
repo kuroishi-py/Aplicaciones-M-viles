@@ -311,7 +311,11 @@ private fun FranjaSincronizacion(conexion: EstadoUiState, alRefrescar: () -> Uni
                 Text(
                     "Sincronizando con los microservicios...",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Sin el peso, este texto se queda con todo el ancho y
+                    // estruja el botón de al lado hasta partirle la palabra
+                    // letra por letra. Las otras dos ramas ya lo llevaban.
+                    modifier = Modifier.weight(1f)
                 )
             }
 
@@ -348,7 +352,7 @@ private fun FranjaSincronizacion(conexion: EstadoUiState, alRefrescar: () -> Uni
 
         TextButton(onClick = alRefrescar, enabled = !conexion.sincronizando) {
             Icon(Icons.Default.Refresh, contentDescription = null, Modifier.height(18.dp))
-            Text(" Refrescar")
+            Text(" Refrescar", maxLines = 1)
         }
     }
 }

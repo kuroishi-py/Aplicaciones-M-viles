@@ -102,6 +102,12 @@ import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketScreen
 import cl.duoc.sabaterreno.ui.pantallas.NuevoTicketViewModel
 import cl.duoc.sabaterreno.ui.pantallas.RondaScreen
 import cl.duoc.sabaterreno.ui.pantallas.RondaViewModel
+import cl.duoc.sabaterreno.ui.pantallas.PerfilScreen
+import cl.duoc.sabaterreno.ui.pantallas.PerfilViewModel
+import cl.duoc.sabaterreno.ui.pantallas.RecuperarClaveScreen
+import cl.duoc.sabaterreno.ui.pantallas.RecuperarViewModel
+import cl.duoc.sabaterreno.ui.pantallas.RegistroScreen
+import cl.duoc.sabaterreno.ui.pantallas.RegistroViewModel
 import cl.duoc.sabaterreno.ui.pantallas.ServidorScreen
 import cl.duoc.sabaterreno.ui.pantallas.ServidorViewModel
 import cl.duoc.sabaterreno.ui.pantallas.SelectorParking
@@ -134,19 +140,63 @@ private fun seccionesDe(rol: Rol): List<Seccion> = when (rol) {
     Rol.PROVEEDOR -> listOf(Seccion.SERVICIOS, Seccion.TICKETS, Seccion.AGENDA)
 }
 
-private const val RUTA_NUEVO = "nuevo"
+private const val RUTA_NUEVO = "nuevo?equipo={equipoId}"
 private const val RUTA_TICKET = "ticket/{id}"
 private const val RUTA_RONDA = "ronda"
 private const val RUTA_MANTENCION = "mantencion"
 private const val RUTA_EVENTO = "evento/{id}"
 private const val RUTA_PROGRAMAR = "programar"
 private const val RUTA_SERVIDOR = "servidor"
+private const val RUTA_PERFIL = "perfil"
 
 /** Pantallas de detalle: llevan flecha de volver y ocultan la barra inferior. */
 private val RUTAS_DE_DETALLE = setOf(
     RUTA_NUEVO, RUTA_TICKET, RUTA_RONDA, RUTA_MANTENCION, RUTA_EVENTO, RUTA_PROGRAMAR,
-    RUTA_SERVIDOR
+    RUTA_SERVIDOR, RUTA_PERFIL
 )
+
+/**
+ * Reportar una falla, opcionalmente con el equipo ya elegido.
+ *
+ * Se entra aquí de dos formas: desde el botón general, sin equipo, o desde
+ * la tarjeta de un equipo concreto. En el segundo caso la persona ya dijo
+ * cuál falló, y volver a preguntárselo en el formulario es hacerle repetir
+ * lo que acaba de responder.
+ */
+private fun rutaNuevo(equipoId: String? = null) =
+    if (equipoId == null) "nuevo" else "nuevo?equipo=$equipoId"
+
+/** Las tres pantallas que se pueden ver sin haber iniciado sesión. */
+private enum class PantallaDeEntrada { LOGIN, REGISTRO, RECUPERAR }
+
+/**
+ * Marco con título y flecha de volver para las pantallas de entrada.
+ *
+ * Fuera del NavHost no hay barra superior, así que registro y recuperación
+ * necesitan la suya: sin una forma visible de volver, quedarían atrapadas.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PantallaConVolver(
+    titulo: String,
+    alVolver: () -> Unit,
+    contenido: @Composable () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(titulo) },
+                navigationIcon = {
+                    IconButton(onClick = alVolver) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                }
+            )
+        }
+    ) { relleno ->
+        Box(Modifier.padding(relleno)) { contenido() }
+    }
+}
 
 private fun rutaTicket(id: String) = "ticket/$id"
 private fun rutaEvento(id: Long) = "evento/$id"
@@ -194,11 +244,37 @@ fun SabaApp(
         return
     }
 
-    // Sin sesión: login.
+    // Sin sesión: login, con sus dos salidas. Van fuera del NavHost porque
+    // ese grafo sólo existe una vez que hay usuario; aquí basta con recordar
+    // cuál de las tres pantallas de entrada se está mostrando.
     val usuario = sesion.usuario
     if (usuario == null) {
-        val loginVm: LoginViewModel = viewModel(factory = LoginViewModel.factory(repo))
-        LoginScreen(loginVm) { sesionVm.iniciarSesion(it) }
+        var entrada by remember { mutableStateOf(PantallaDeEntrada.LOGIN) }
+        when (entrada) {
+            PantallaDeEntrada.LOGIN -> {
+                val loginVm: LoginViewModel = viewModel(factory = LoginViewModel.factory(repo))
+                LoginScreen(
+                    vm = loginVm,
+                    alCrearCuenta = { entrada = PantallaDeEntrada.REGISTRO },
+                    alRecuperarClave = { entrada = PantallaDeEntrada.RECUPERAR },
+                    alEntrar = { sesionVm.iniciarSesion(it) }
+                )
+            }
+            PantallaDeEntrada.REGISTRO -> {
+                val registroVm: RegistroViewModel =
+                    viewModel(factory = RegistroViewModel.factory(repo))
+                PantallaConVolver("Crear cuenta", alVolver = { entrada = PantallaDeEntrada.LOGIN }) {
+                    RegistroScreen(registroVm) { entrada = PantallaDeEntrada.LOGIN }
+                }
+            }
+            PantallaDeEntrada.RECUPERAR -> {
+                val recuperarVm: RecuperarViewModel =
+                    viewModel(factory = RecuperarViewModel.factory(repo))
+                PantallaConVolver("Recuperar contraseña", alVolver = { entrada = PantallaDeEntrada.LOGIN }) {
+                    RecuperarClaveScreen(recuperarVm) { entrada = PantallaDeEntrada.LOGIN }
+                }
+            }
+        }
         return
     }
 
@@ -311,6 +387,10 @@ fun SabaApp(
                             )
                         }
                         DropdownMenuItem(
+                            text = { Text("Mi perfil") },
+                            onClick = { menuAbierto = false; nav.navigate(RUTA_PERFIL) }
+                        )
+                        DropdownMenuItem(
                             text = { Text("Servidor") },
                             onClick = { menuAbierto = false; nav.navigate(RUTA_SERVIDOR) }
                         )
@@ -375,14 +455,14 @@ fun SabaApp(
                         ultimaRonda = ultimaRonda,
                         conexion = conexion,
                         alRefrescar = estadoVm::refrescar,
-                        alReportar = { nav.navigate(RUTA_NUEVO) },
+                        alReportar = { nav.navigate(rutaNuevo()) },
                         alIniciarRonda = { nav.navigate(RUTA_RONDA) },
                         alAbrirEquipo = { equipo ->
                             // Si el equipo ya tiene una incidencia abierta se
                             // muestra esa, en vez de duplicar el reporte.
                             val abierto = visibles.firstOrNull { it.equipoId == equipo.id && it.abierto }
                             if (abierto != null) nav.navigate(rutaTicket(abierto.id))
-                            else nav.navigate(RUTA_NUEVO)
+                            else nav.navigate(rutaNuevo(equipo.id))
                         },
                         agendaHoy = agendaHoy,
                         alAbrirAgenda = { irASeccion(Seccion.AGENDA) }
@@ -435,8 +515,15 @@ fun SabaApp(
                     EventoScreen(
                         vm = eventoVm,
                         puedeMarcar = capacidades.registrarMantencion,
-                        alReportar = { nav.navigate(RUTA_NUEVO) }
+                        alReportar = { nav.navigate(rutaNuevo()) }
                     )
+                }
+                composable(RUTA_PERFIL) {
+                    val perfilVm: PerfilViewModel = viewModel(
+                        factory = PerfilViewModel.factory(repo, usuario, sesionVm::actualizarUsuario),
+                        key = "perfil-${usuario.rut}"
+                    )
+                    PerfilScreen(vm = perfilVm, rut = usuario.rut, rol = usuario.rol.etiqueta)
                 }
                 composable(RUTA_SERVIDOR) {
                     ServidorScreen(
@@ -554,7 +641,7 @@ fun SabaApp(
                         vm = rondaVm,
                         parkingId = p.id,
                         autor = usuario.nombre,
-                        alReportar = { nav.navigate(RUTA_NUEVO) },
+                        alReportar = { nav.navigate(rutaNuevo()) },
                         alTerminar = { nav.popBackStack() }
                     )
                 }
@@ -581,16 +668,24 @@ fun SabaApp(
                 }
                 composable(
                     RUTA_NUEVO,
+                    arguments = listOf(
+                        navArgument("equipoId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        }
+                    ),
                     enterTransition = {
                         slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260))
                     },
                     exitTransition = {
                         slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(220))
                     }
-                ) {
+                ) { entrada ->
                     val p = parking ?: return@composable
+                    val equipoInicial = entrada.arguments?.getString("equipoId")
                     val nuevoVm: NuevoTicketViewModel =
-                        viewModel(factory = NuevoTicketViewModel.factory(repo))
+                        viewModel(factory = NuevoTicketViewModel.factory(repo, equipoInicial))
                     NuevoTicketScreen(
                         vm = nuevoVm,
                         equiposVisibles = equipos,

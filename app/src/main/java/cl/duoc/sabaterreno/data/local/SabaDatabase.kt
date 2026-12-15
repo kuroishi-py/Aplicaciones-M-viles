@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RondaEntity::class,
         AgendaEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Convertidores::class)
@@ -97,6 +97,27 @@ abstract class SabaDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Pregunta de seguridad para recuperar la contraseña.
+         *
+         * Las cuentas que ya existían en el teléfono no tenían ninguna, así
+         * que la migración les deja la pregunta por defecto y la respuesta de
+         * los perfiles de ejemplo. El hash viene escrito literal porque una
+         * migración es SQL: no puede llamar al código de la app.
+         */
+        private val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE usuarios ADD COLUMN preguntaSeguridad TEXT NOT NULL " +
+                        "DEFAULT '${Semilla.PREGUNTA_POR_DEFECTO}'"
+                )
+                db.execSQL(
+                    "ALTER TABLE usuarios ADD COLUMN respuestaHash TEXT NOT NULL " +
+                        "DEFAULT '${Semilla.RESPUESTA_DEMO_HASH}'"
+                )
+            }
+        }
+
         @Volatile private var instancia: SabaDatabase? = null
 
         fun obtener(context: Context): SabaDatabase =
@@ -105,7 +126,7 @@ abstract class SabaDatabase : RoomDatabase() {
                     context.applicationContext,
                     SabaDatabase::class.java,
                     "saba-terreno.db"
-                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
                     .build()
                     .also { instancia = it }
             }

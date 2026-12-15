@@ -3,6 +3,8 @@ package cl.duoc.sabaterreno.data.repo
 import cl.duoc.sabaterreno.data.local.Catalogo
 import cl.duoc.sabaterreno.data.local.SabaDatabase
 import cl.duoc.sabaterreno.data.local.Semilla
+import cl.duoc.sabaterreno.domain.model.Rol
+import cl.duoc.sabaterreno.data.local.UsuarioEntity
 import cl.duoc.sabaterreno.data.remote.ApiClima
 import cl.duoc.sabaterreno.data.remote.ApiIncidencias
 import cl.duoc.sabaterreno.data.remote.AgendaActualizarDto
@@ -103,6 +105,93 @@ class SabaRepository(
     /** Usuario por RUT, sin clave: se usa para restaurar una sesión recordada. */
     suspend fun usuarioPorRut(rut: String): Usuario? =
         db.usuarios().porRut(rut)?.aDominio()
+
+    // ----------------------------------------------------------------------- //
+    // Cuenta: alta, recuperación y perfil
+    // ----------------------------------------------------------------------- //
+    //
+    // Las tres operan sólo contra Room, igual que el login, y por el mismo
+    // motivo: el operador tiene que poder entrar y arreglar su cuenta en un
+    // subterráneo sin señal. Un alta que dependa de la red lo deja afuera
+    // justo cuando necesita reportar.
+
+    /** La pregunta de seguridad que se ofrece al crear una cuenta. */
+    val preguntaPorDefecto: String get() = Semilla.PREGUNTA_POR_DEFECTO
+
+    /** True si nadie ha tomado ese RUT todavía. */
+    suspend fun rutDisponible(rut: String): Boolean =
+        db.usuarios().porRut(rut) == null
+
+    /**
+     * Da de alta una cuenta nueva.
+     *
+     * Queda siempre con el rol de **operación en terreno**, que es el de menor
+     * privilegio: nadie se asigna a sí mismo permisos de supervisión. Cambiar
+     * de rol es una decisión de la empresa, no del formulario.
+     *
+     * Devuelve false si el RUT ya estaba registrado.
+     */
+    suspend fun registrar(
+        rutNormalizado: String,
+        nombre: String,
+        clave: String,
+        pregunta: String,
+        respuesta: String
+    ): Boolean {
+        if (!rutDisponible(rutNormalizado)) return false
+        db.usuarios().insertarUno(
+            UsuarioEntity(
+                rut = rutNormalizado,
+                claveHash = Semilla.hash(clave),
+                nombre = nombre.trim(),
+                rol = Rol.OPERADOR,
+                // Vacío = toda la red, hasta que supervisión le acote los
+                // estacionamientos. Es la convención que ya usan los perfiles
+                // de TI y de gestión.
+                parkings = emptyList(),
+                preguntaSeguridad = pregunta,
+                respuestaHash = Semilla.hash(respuesta.trim().lowercase())
+            )
+        )
+        return true
+    }
+
+    /** La pregunta de seguridad de una cuenta, para el flujo de recuperación. */
+    suspend fun preguntaDe(rutNormalizado: String): String? =
+        db.usuarios().porRut(rutNormalizado)?.preguntaSeguridad
+
+    /**
+     * Restablece la contraseña si la respuesta de seguridad coincide.
+     *
+     * Se compara el hash, nunca el texto, y se normaliza a minúsculas sin
+     * espacios: nadie recuerda si escribió «Plaza Italia» o «plaza italia».
+     */
+    suspend fun restablecerClave(
+        rutNormalizado: String,
+        respuesta: String,
+        nuevaClave: String
+    ): Boolean {
+        val fila = db.usuarios().porRut(rutNormalizado) ?: return false
+        if (fila.respuestaHash != Semilla.hash(respuesta.trim().lowercase())) return false
+        db.usuarios().actualizar(fila.copy(claveHash = Semilla.hash(nuevaClave)))
+        return true
+    }
+
+    /** Cambia el nombre visible de la cuenta. Devuelve el usuario ya actualizado. */
+    suspend fun actualizarNombre(rutNormalizado: String, nombre: String): Usuario? {
+        val fila = db.usuarios().porRut(rutNormalizado) ?: return null
+        val actualizado = fila.copy(nombre = nombre.trim())
+        db.usuarios().actualizar(actualizado)
+        return actualizado.aDominio()
+    }
+
+    /** Cambia la contraseña exigiendo la actual. False si la actual no coincide. */
+    suspend fun cambiarClave(rutNormalizado: String, actual: String, nueva: String): Boolean {
+        val fila = db.usuarios().porRut(rutNormalizado) ?: return false
+        if (fila.claveHash != Semilla.hash(actual)) return false
+        db.usuarios().actualizar(fila.copy(claveHash = Semilla.hash(nueva)))
+        return true
+    }
 
     // ----------------------------------------------------------------------- //
     // Estado de los servicios

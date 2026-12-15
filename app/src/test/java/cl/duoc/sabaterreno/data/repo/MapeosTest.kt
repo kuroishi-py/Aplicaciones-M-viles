@@ -69,7 +69,9 @@ class MapeosTest {
             claveHash = "no-debe-salir-de-la-base",
             nombre = "Camila Rojas",
             rol = Rol.OPERADOR,
-            parkings = listOf("plaza-italia")
+            parkings = listOf("plaza-italia"),
+            preguntaSeguridad = "¿Pregunta?",
+            respuestaHash = "hash-de-la-respuesta"
         ).aDominio()
 
         assertEquals("Camila Rojas", usuario.nombre)
@@ -85,7 +87,9 @@ class MapeosTest {
             claveHash = "x",
             nombre = "Diego Fuentes",
             rol = Rol.IT,
-            parkings = emptyList()
+            parkings = emptyList(),
+            preguntaSeguridad = "¿Pregunta?",
+            respuestaHash = "hash-de-la-respuesta"
         ).aDominio()
 
         assertTrue(usuario.accedeATodos)

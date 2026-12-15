@@ -40,9 +40,18 @@ data class NuevoTicketUiState(
         if (mostrarErrores) validacion.mensajeDe(campo) else null
 }
 
-class NuevoTicketViewModel(private val repo: SabaRepository) : ViewModel() {
+/**
+ * @param equipoInicial el equipo que venía elegido de la pantalla anterior.
+ *   Cuando se entra desde la tarjeta de un equipo, volver a preguntar cuál
+ *   falló es preguntar algo que la persona ya respondió; se deja marcado y se
+ *   puede cambiar igual desde el desplegable.
+ */
+class NuevoTicketViewModel(
+    private val repo: SabaRepository,
+    equipoInicial: String? = null
+) : ViewModel() {
 
-    private val _estado = MutableStateFlow(NuevoTicketUiState())
+    private val _estado = MutableStateFlow(NuevoTicketUiState(equipoId = equipoInicial))
     val estado: StateFlow<NuevoTicketUiState> = _estado.asStateFlow()
 
     private fun NuevoTicketUiState.revalidado() = copy(
@@ -103,9 +112,11 @@ class NuevoTicketViewModel(private val repo: SabaRepository) : ViewModel() {
     fun errorMostrado() = _estado.update { it.copy(errorEnvio = null) }
 
     companion object {
-        fun factory(repo: SabaRepository) = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(clase: Class<T>): T = NuevoTicketViewModel(repo) as T
-        }
+        fun factory(repo: SabaRepository, equipoInicial: String? = null) =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(clase: Class<T>): T =
+                    NuevoTicketViewModel(repo, equipoInicial) as T
+            }
     }
 }

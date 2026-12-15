@@ -15,6 +15,13 @@ object Semilla {
 
     private const val SAL = "saba-terreno-2026"
 
+    /** La que se le ofrece a quien crea una cuenta y la que arrastran los perfiles de ejemplo. */
+    const val PREGUNTA_POR_DEFECTO = "¿En qué estacionamiento hiciste tu primer turno?"
+
+    /** Hash de la respuesta «saba», la de los perfiles de ejemplo. */
+    const val RESPUESTA_DEMO_HASH =
+        "8916201d9c88244f9f151280758239ab30f3aac3377690dbf84253447273d24b"
+
     fun hash(clave: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest((SAL + clave).toByteArray())
@@ -41,28 +48,36 @@ object Semilla {
             claveHash = hash("terreno2026"),
             nombre = "Camila Rojas",
             rol = Rol.OPERADOR,
-            parkings = listOf("plaza-italia", "bellavista", "apumanque")
+            parkings = listOf("plaza-italia", "bellavista", "apumanque"),
+            preguntaSeguridad = PREGUNTA_POR_DEFECTO,
+            respuestaHash = RESPUESTA_DEMO_HASH
         ),
         UsuarioEntity(
             rut = "102345770",
             claveHash = hash("tisaba2026"),
             nombre = "Diego Fuentes",
             rol = Rol.IT,
-            parkings = emptyList()
+            parkings = emptyList(),
+            preguntaSeguridad = PREGUNTA_POR_DEFECTO,
+            respuestaHash = RESPUESTA_DEMO_HASH
         ),
         UsuarioEntity(
             rut = "987654325",
             claveHash = hash("gestion2026"),
             nombre = "Marcela Ibáñez",
             rol = Rol.GERENCIA,
-            parkings = emptyList()
+            parkings = emptyList(),
+            preguntaSeguridad = PREGUNTA_POR_DEFECTO,
+            respuestaHash = RESPUESTA_DEMO_HASH
         ),
         UsuarioEntity(
             rut = "134567899",
             claveHash = hash("soporte2026"),
             nombre = "Andrés Soto",
             rol = Rol.PROVEEDOR,
-            parkings = listOf("plaza-italia", "apumanque", "vina-centro")
+            parkings = listOf("plaza-italia", "apumanque", "vina-centro"),
+            preguntaSeguridad = PREGUNTA_POR_DEFECTO,
+            respuestaHash = RESPUESTA_DEMO_HASH
         )
     )
 

@@ -18,6 +18,14 @@ interface UsuarioDao {
 
     @Query("SELECT COUNT(*) FROM usuarios")
     suspend fun total(): Int
+
+    /** Alta de una cuenta nueva. Aborta si el RUT ya existe. */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertarUno(usuario: UsuarioEntity)
+
+    /** Cambios de perfil y de contraseña. */
+    @Update
+    suspend fun actualizar(usuario: UsuarioEntity)
 }
 
 @Dao

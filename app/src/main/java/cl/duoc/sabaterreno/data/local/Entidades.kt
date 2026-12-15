@@ -22,7 +22,17 @@ data class UsuarioEntity(
     val nombre: String,
     val rol: Rol,
     /** Vacío = acceso a toda la red. */
-    val parkings: List<String>
+    val parkings: List<String>,
+    /**
+     * Pregunta de seguridad para recuperar la contraseña.
+     *
+     * La recuperación es local a propósito: la app tiene que funcionar en un
+     * subterráneo sin señal, así que no puede depender de un correo ni de un
+     * SMS. La respuesta se guarda con el mismo hash que la contraseña, nunca
+     * en claro.
+     */
+    val preguntaSeguridad: String,
+    val respuestaHash: String
 )
 
 @Entity(tableName = "parkings")

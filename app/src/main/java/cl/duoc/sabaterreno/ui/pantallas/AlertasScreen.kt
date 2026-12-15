@@ -1,6 +1,7 @@
 package cl.duoc.sabaterreno.ui.pantallas
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,7 +46,7 @@ import cl.duoc.sabaterreno.ui.componentes.colorDe
 import kotlinx.coroutines.delay
 
 private enum class FiltroAlerta(val etiqueta: String) {
-    TODAS("Todas"), CRITICAS("Críticas"), SIN_ASIGNAR("Sin asignar"), SLA("SLA en riesgo")
+    TODAS("Todas"), CRITICAS("Críticas"), SIN_ASIGNAR("Sin asignar"), SLA("En riesgo")
 }
 
 /**
@@ -144,9 +146,19 @@ fun AlertasScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // La fila lleva scroll horizontal porque los cuatro filtros no
+            // siempre caben a lo ancho: sin él, Compose estruja el último
+            // hasta partirle el texto letra por letra.
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FiltroAlerta.entries.forEach { f ->
-                    FilterChip(selected = filtro == f, onClick = { filtro = f }, label = { Text(f.etiqueta) })
+                    FilterChip(
+                        selected = filtro == f,
+                        onClick = { filtro = f },
+                        label = { Text(f.etiqueta, maxLines = 1) }
+                    )
                 }
             }
         }

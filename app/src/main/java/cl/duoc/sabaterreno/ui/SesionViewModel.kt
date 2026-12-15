@@ -123,6 +123,13 @@ class SesionViewModel(
         viewModelScope.launch { store.recordarParking(parking.id) }
     }
 
+    /**
+     * Refresca el usuario de la sesión tras editar el perfil, para que el
+     * nombre nuevo aparezca de inmediato en la barra y en lo que firme.
+     */
+    fun actualizarUsuario(usuario: Usuario) =
+        _estado.update { it.copy(usuario = usuario) }
+
     fun cambiarParking() {
         _estado.update { it.copy(parking = null) }
         viewModelScope.launch { store.olvidarParking() }
