@@ -43,3 +43,19 @@ README del backend: modelo de datos y reglas del servicio,Épica 5 — Entrega. 
 Guía de la defensa individual,Épica 5 — Entrega. Tarjeta 42 del plan de trabajo.,Hecho,entrega,Todos
 Evidencia del APK y de la llave,Épica 5 — Entrega. Tarjeta 43 del plan de trabajo.,Hecho,entrega,Vicente
 Revisión cruzada final y subida a AVA,Épica 5 — Entrega. Tarjeta 44 del plan de trabajo.,Hecho,entrega,Todos
+Descubrimiento de los microservicios por mDNS en la red Wi-Fi,"Épica 6 — Puesta en terreno. La app encuentra el servidor sola, sin escribir IP.",Hecho,app,Ivan
+Protección de red local de Android 16: permiso ACCESS_LOCAL_NETWORK,Épica 6 — Puesta en terreno. Desde Android 16 hablar con la propia red exige permiso aparte.,Hecho,app,Ivan
+Pantalla Servidor para escribir la dirección a mano,Épica 6 — Puesta en terreno. Salida cuando la red bloquea el descubrimiento.,Hecho,app,Ivan
+Alta de cuenta con validación de RUT y contraseña hasheada,Épica 7 — Cuenta propia. Requisito obligatorio de la pauta.,Hecho,app,Ivan
+Recuperación de contraseña con pregunta de seguridad,"Épica 7 — Cuenta propia. Local, para servir sin señal.",Hecho,app,Ivan
+Perfil: cambiar el nombre visible y la contraseña,Épica 7 — Cuenta propia. El cambio de clave exige la actual.,Hecho,app,Ivan
+Migración de Room a la versión 5 (pregunta de seguridad),Épica 7 — Cuenta propia. Probada sobre datos reales sin perderlos.,Hecho,app,Ivan
+Preseleccionar el equipo al reportar desde su tarjeta,Épica 8 — Pulido de interfaz. No volver a preguntar lo ya respondido.,Hecho,app,Ivan
+Arreglar los textos que se partían en las filas sin scroll,"Épica 8 — Pulido de interfaz. Filtros de alertas, perfiles del login y franja de sincronización.",Hecho,app,Ivan
+Alcance de red por rol: una cuenta nueva no hereda la red,Épica 8 — Pulido de interfaz. Con su pantalla de estado vacío.,Hecho,app,Ivan
+Pruebas del formato mDNS contra una captura real,Épica 9 — Pruebas de diciembre. 14 pruebas sobre un paquete capturado de verdad.,Hecho,pruebas,Ivan
+Pruebas de los ViewModel de cuenta y del repositorio,Épica 9 — Pruebas de diciembre. 26 pruebas; la clave nunca toca la base en claro.,Hecho,pruebas,Ivan
+Regenerar el APK firmado con los cambios de diciembre,Épica 10 — Entrega. El anterior no traía el registro de cuentas.,Hecho,entrega,Ivan
+Pegar el enlace del tablero en la documentación,Épica 10 — Entrega. Va en docs/trello.md.,Por hacer,entrega,Ivan
+Completar el número de equipo en el README,Épica 10 — Entrega.,Por hacer,entrega,Ivan
+Confirmar con el docente el uso de FastAPI en vez de Spring Boot,Épica 10 — Entrega. Dejarlo por escrito.,Por hacer,entrega,Ivan

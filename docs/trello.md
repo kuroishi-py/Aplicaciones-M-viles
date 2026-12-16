@@ -2,8 +2,9 @@
 
 Tablero **Saba Terreno — DSY1105**. Este documento es el registro de la
 planificación: las columnas, las tarjetas y cómo quedó repartido el trabajo.
-El archivo [`trello-tarjetas.csv`](trello-tarjetas.csv) permite cargar las
-tarjetas al tablero sin escribirlas una por una.
+El archivo [`trello-tarjetas.csv`](trello-tarjetas.csv) tiene las 60 tarjetas
+con su lista, etiqueta y responsable, y [`trello-pegar.md`](trello-pegar.md)
+las deja en bloques listos para pegar en Trello sin escribirlas una por una.
 
 > **Enlace del tablero:** _(pegar aquí)_
 >

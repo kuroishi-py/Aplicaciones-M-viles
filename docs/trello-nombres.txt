@@ -42,3 +42,19 @@ README del backend: modelo de datos y reglas del servicio
 Guía de la defensa individual
 Evidencia del APK y de la llave
 Revisión cruzada final y subida a AVA
+Descubrimiento de los microservicios por mDNS en la red Wi-Fi
+Protección de red local de Android 16: permiso ACCESS_LOCAL_NETWORK
+Pantalla Servidor para escribir la dirección a mano
+Alta de cuenta con validación de RUT y contraseña hasheada
+Recuperación de contraseña con pregunta de seguridad
+Perfil: cambiar el nombre visible y la contraseña
+Migración de Room a la versión 5 (pregunta de seguridad)
+Preseleccionar el equipo al reportar desde su tarjeta
+Arreglar los textos que se partían en las filas sin scroll
+Alcance de red por rol: una cuenta nueva no hereda la red
+Pruebas del formato mDNS contra una captura real
+Pruebas de los ViewModel de cuenta y del repositorio
+Regenerar el APK firmado con los cambios de diciembre
+Pegar el enlace del tablero en la documentación
+Completar el número de equipo en el README
+Confirmar con el docente el uso de FastAPI en vez de Spring Boot
