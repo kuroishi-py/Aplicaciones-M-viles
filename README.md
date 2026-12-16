@@ -535,8 +535,10 @@ agrega la posibilidad de rotar la clave sin publicar la app de nuevo.
 ## 8. Planificación y trabajo en equipo
 
 - **GitHub:** historial de commits con mensajes técnicos por integrante.
-- **Trello:** tablero con las tareas distribuidas. El detalle del tablero y su
-  archivo importable están en [`docs/trello.md`](docs/trello.md).
+  <https://github.com/kuroishi-py/Aplicaciones-M-viles>
+- **Trello:** tablero con las tareas distribuidas en cinco listas y agrupadas
+  por épica. <https://trello.com/b/e7DvvaaD/saba-terreno-dsy1105>
+  El detalle de cada tarjeta está en [`docs/trello.md`](docs/trello.md).
 
 ---
 
