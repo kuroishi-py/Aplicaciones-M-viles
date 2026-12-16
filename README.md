@@ -5,8 +5,9 @@ operacional en una red de estacionamientos, con **microservicios propios** y
 consumo de una **API externa**.
 
 **Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles
-**Evaluación:** Parcial 4 — Encargo (entrega grupal) y Parcial 5 — Defensa
-**Equipo:** _(completar número de equipo)_
+**Evaluación:** Evaluación Final Transversal — Encargo (entrega grupal) y
+Presentación (defensa individual)
+**Equipo:** 7
 
 | Integrante | RUT | Área de trabajo |
 |---|---|---|
