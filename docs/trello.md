@@ -6,7 +6,7 @@ El archivo [`trello-tarjetas.csv`](trello-tarjetas.csv) tiene las 60 tarjetas
 con su lista, etiqueta y responsable, y [`trello-pegar.md`](trello-pegar.md)
 las deja en bloques listos para pegar en Trello sin escribirlas una por una.
 
-> **Enlace del tablero:** _(pegar aquí)_
+> **Enlace del tablero:** <https://trello.com/b/e7DvvaaD/saba-terreno-dsy1105>
 >
 > El reparto que sigue es el acordado por el equipo. Si alguna tarjeta cambió
 > de manos durante el desarrollo, corrígela aquí antes de entregar: la pauta
